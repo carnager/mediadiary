@@ -56,7 +56,14 @@ CREATE TABLE IF NOT EXISTS user_home (
 CREATE TABLE IF NOT EXISTS user_languages (
  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
  wikipedia TEXT NOT NULL DEFAULT '',
- tmdb TEXT NOT NULL DEFAULT ''
+ tmdb TEXT NOT NULL DEFAULT '',
+ interface TEXT NOT NULL DEFAULT '' -- empty follows the browser
+);
+
+CREATE TABLE IF NOT EXISTS user_hidden_modules (
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ module TEXT NOT NULL,
+ PRIMARY KEY(user_id, module)
 );
 
 CREATE TABLE IF NOT EXISTS tokens (
@@ -371,6 +378,7 @@ func Open(path string, loc *time.Location) (*Store, error) {
 	for _, c := range [][3]string{
 		{"users", "relay_edits", "INTEGER NOT NULL DEFAULT 0"},
 		{"relay_queue", "kind", "TEXT NOT NULL DEFAULT ''"},
+		{"user_languages", "interface", "TEXT NOT NULL DEFAULT ''"},
 	} {
 		if err := addColumn(db, c[0], c[1], c[2]); err != nil {
 			db.Close()

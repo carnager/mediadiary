@@ -1,6 +1,6 @@
 'use strict';
 
-const trackingStates = { watching: 'Watching', paused: 'Paused', completed: 'Completed', dropped: 'Dropped' };
+const trackingStates = { watching: tr('Watching'), paused: tr('Paused'), completed: tr('Completed'), dropped: tr('Dropped') };
 
 function trackingSelect(state, title) {
   return html`<select aria-label="Tracking status for ${title}" data-tracking>
@@ -10,9 +10,9 @@ function trackingSelect(state, title) {
 }
 
 function catchUpTime(minutes, unknown) {
-  if (!minutes && unknown) return 'Unknown';
+  if (!minutes && unknown) return tr('Unknown');
   const hours = Math.floor(minutes / 60);
-  return [hours ? fmt(hours) + 'h' : '', minutes % 60 || !hours ? minutes % 60 + 'm' : ''].filter(Boolean).join(' ') + (unknown ? '+' : '');
+  return [hours ? fmt(hours) + tr('h') : '', minutes % 60 || !hours ? minutes % 60 + tr('m') : ''].filter(Boolean).join(' ') + (unknown ? '+' : '');
 }
 
 function progressRow(show) {
@@ -36,22 +36,25 @@ function progressDetails(show) {
   const {ref, title, next, upcoming, watched, aired, remaining} = show;
   const url = ep => titleURL(ref, true, ep?.season, ep?.number);
   const label = ep => epLabel(ep.season, ep.number) + (ep.name ? ' · ' + ep.name : '');
-  const summary = show.guide ? aired ? fmt(watched) + ' of ' + plural(aired, 'aired episode') : 'No aired episodes listed'
-    : plural(watched,'episode') + ' watched locally';
+  const summary = show.guide ? aired ? tr`${fmt(watched)} of ${plural(aired, 'aired episode')}` : tr('No aired episodes listed')
+    : tr`${plural(watched, 'episode')} watched locally`;
   return html`
       <div class="row wrap"><a class="show-name tile-title" href="${url()}">${title}</a>
-        <span class="tag">${trackingStates[show.state] || 'Planned'}</span>
-        ${show.status ? html`<span class="small muted">${show.status}</span>` : ''}
+        <span class="tag">${trackingStates[show.state] || tr('Planned')}</span>
+        ${show.status ? html`<span class="small muted">${tr(show.status)}</span>` : ''}
       </div>
-      <div class="small muted">${summary}${show.stale && show.guide ? ' · Saved dates' : ''}
-        ${remaining ? ' · ' + fmt(remaining) + ' left · ' + catchUpTime(show.minutes, show.unknown) : ''}
+      <div class="small muted">${summary}${show.stale && show.guide ? ' · ' + tr('Saved dates') : ''}
+        ${remaining ? ' · ' + tr`${fmt(remaining)} left` + ' · ' + catchUpTime(show.minutes, show.unknown) : ''}
         ${show.caught_up ? html`<b class="caught-up">✓ Caught up</b>` : ''}
         <span class="guide-loading"> · Checking air dates…</span>
       </div>
       ${aired ? html`<progress value="${watched}" max="${aired}" aria-label="${summary}"></progress>` : ''}
-      ${next ? html`<div class="row wrap"><a class="show-next" href="${url(next)}">Next to watch · ${label(next)}</a>${watchButton('Mark watched', 'data-next', true)}</div>` : ''}
+      ${next ? html`<div class="row wrap"><a class="show-next" href="${url(next)}">Next to watch · ${label(next)}</a>${watchButton(tr('Mark watched'), 'data-next', true)}</div>` : ''}
       ${upcoming ? html`<a class="small muted" href="${url(upcoming)}">Airs ${releaseDay(upcoming.date)} · ${label(upcoming)}</a>` : ''}`;
 }
+
+// A total that shows its series when clicked.
+const filterCard = (filter, label, value) => html`<a class="stat" href="/video/progress?filter=${filter}"><div class="label">${label}</div><div class="val-row"><div class="value">${value}</div></div></a>`;
 
 function progressOverview(shows) {
   const watching = shows.filter(s => s.state === 'watching');
@@ -60,24 +63,25 @@ function progressOverview(shows) {
   const missing = shows.filter(s => ['watching', 'planned'].includes(s.state) && (!s.guide || s.stale)).length;
   const known = watching.some(s => s.guide);
   return html`
-    <div class="stats cols-4">
-      ${statCard('Watching', fmt(watching.length))}
-      ${statCard('Caught up', known ? fmt(watching.filter(s => s.caught_up).length) : '—')}
-      ${statCard('Episodes left', known ? fmt(sum('remaining')) : '—')}
-      ${statCard('Catch-up time', known ? catchUpTime(sum('minutes'), unknown) : '—')}
+    <div class="stats cols-5">
+      ${filterCard('watching', tr('Watching'), fmt(watching.length))}
+      ${filterCard('behind', tr('Unfinished'), known ? fmt(watching.filter(s => s.remaining > 0).length) : '—')}
+      ${filterCard('caught', tr('Caught up'), known ? fmt(watching.filter(s => s.caught_up).length) : '—')}
+      ${statCard(tr('Episodes left'), known ? fmt(sum('remaining')) : '—')}
+      ${statCard(tr('Catch-up time'), known ? catchUpTime(sum('minutes'), unknown) : '—')}
     </div>
     <div class="progress-note muted small">
       ${!ME.tmdb_configured ? html`<a href="/settings/video?module=video">Connect TMDB</a> for episode counts, air dates and catch-up times.`
         : missing ? html`${plural(missing,'show')} with missing or older guides. Totals use available dates. <a href="/video/calendar">Refresh dates</a>` : ''}
-      ${unknown ? 'Runtime missing for ' + plural(unknown,'episode') + '.' : ''}
+      ${unknown ? tr`Runtime missing for ${plural(unknown, 'episode')}.` : ''}
     </div>`;
 }
 
 async function pageVideoProgress(view, q) {
   const shows = await api('/api/video/tracking');
   const filters = {
-    all: 'All shows', watching: 'Watching', behind: 'Episodes to watch', caught: 'Caught up',
-    upcoming: 'Upcoming', planned: 'Planned', paused: 'Paused', completed: 'Completed', dropped: 'Dropped', ended: 'Ended'
+    all: tr('All shows'), watching: tr('Watching'), behind: tr('Unfinished'), caught: tr('Caught up'),
+    upcoming: tr('Upcoming'), planned: tr('Planned'), paused: tr('Paused'), completed: tr('Completed'), dropped: tr('Dropped'), ended: tr('Ended')
   };
   const filter = Object.hasOwn(filters, q.get('filter')) ? q.get('filter') : 'all';
   const sort = q.get('sort') || 'active';
@@ -85,7 +89,7 @@ async function pageVideoProgress(view, q) {
     switch (filter) {
       case 'all': return true;
       case 'behind': return s.state === 'watching' && s.remaining > 0;
-      case 'caught': return s.caught_up;
+      case 'caught': return s.state === 'watching' && s.caught_up;
       case 'upcoming': return !!s.upcoming;
       case 'ended': return s.ended;
       default: return s.state === filter;
@@ -108,11 +112,11 @@ async function pageVideoProgress(view, q) {
     ${shows.length ? html`<div class="row wrap video-filter">
       <input type="search" aria-label="Search tracked shows" placeholder="Find a show" value="${q.get('q')}">
       <select aria-label="Filter shows" name="filter">${options(filters,filter)}</select>
-      <select aria-label="Sort shows" name="sort">${options({active:'Watching first',title:'Title',date:'Next air date',remaining:'Most left'},sort)}</select>
+      <select aria-label="Sort shows" name="sort">${options({active:tr('Watching first'),title:tr('Title'),date:tr('Next air date'),remaining:tr('Most left')},sort)}</select>
     </div>
     <div class="small muted" role="status" data-count></div>
     <section class="progress-list"></section>`
-      : empty('No shows tracked yet','Log an episode or add a series to your watchlist to get started.')}`.s;
+      : empty(tr('No shows tracked yet'),tr('Log an episode or add a series to your watchlist to get started.'))}`.s;
   const byRef = new Map(shows.map(show => [show.ref, show]));
   const observe = setupTMDB(view, progress => {
     const show = byRef.get(progress.ref);
@@ -141,7 +145,7 @@ async function pageVideoProgress(view, q) {
     const term = search.value.trim().toLowerCase();
     const results = rows.filter(s => s.title.toLowerCase().includes(term));
     $('[data-count]', view).textContent = plural(results.length, 'show');
-    list.innerHTML = html`${results.length ? results.slice(0,limit).map(progressRow) : empty('No matching shows', 'Try another filter or search.')}
+    list.innerHTML = html`${results.length ? results.slice(0,limit).map(progressRow) : empty(tr('No matching shows'), tr('Try another filter or search.'))}
       ${results.length > limit ? html`<button class="btn" data-more>Load more</button>` : ''}`.s;
     if (view.isConnected) observe({reset: true});
     $('[data-more]',list)?.addEventListener('click', () => {
@@ -161,11 +165,11 @@ async function pageVideoProgress(view, q) {
       await api('/api/video/history?unwatched=1', { method: 'POST', body: [{
         show: series.media.show, episode: { season, number, title: name }, watched_at: new Date(at * 1000).toISOString(),
       }] });
-      toast(`${show.title} ${epLabel(season, number)} logged`);
+      toast(tr`${show.title} ${epLabel(season, number)} logged`);
       if (view.isConnected) await refresh();
     };
     if (button.hasAttribute('data-dated')) {
-      openDateDialog({ title: `Mark ${epLabel(season, number)} watched`, action: 'Mark watched', items: [{ release: show.next.date }], save: ([{ at }]) => log(at) });
+      openDateDialog({ title: tr`Mark ${epLabel(season, number)} watched`, action: tr('Mark watched'), items: [{ release: show.next.date }], save: ([{ at }]) => log(at) });
       return;
     }
     button.disabled = true;

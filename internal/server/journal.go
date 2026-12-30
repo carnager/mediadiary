@@ -59,7 +59,7 @@ func (s *Server) handleJournal(w http.ResponseWriter, r *http.Request) {
 
 	totals := map[string]int64{}
 	var watches []diary.Event
-	if s.video != nil {
+	if s.uses(uid, "video") {
 		all, counts, err := s.video.Feed(r.Context(), diary.Query{UserID: uid, From: rg.From, To: rg.To, Limit: math.MaxInt, Ascending: ascending})
 		if err != nil {
 			serverError(w, err)
@@ -68,7 +68,7 @@ func (s *Server) handleJournal(w http.ResponseWriter, r *http.Request) {
 		totals = counts
 		watches = slices.DeleteFunc(all, func(e diary.Event) bool { return e.At < from || e.At >= to })
 	}
-	music := s.Enabled("music")
+	music := s.uses(uid, "music")
 	if music {
 		if totals["track"], err = s.st.CountListens(r.Context(), store.ListenQuery{UserID: uid, Min: rg.From, Max: rg.To}); err != nil {
 			serverError(w, err)

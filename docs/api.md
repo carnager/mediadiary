@@ -137,7 +137,9 @@ its home, navigation and routes in `web/static/music.js` or
 `web/static/video.js`. The title and release pages live in
 `web/static/video-pages.js`. History pages, selection and the date dialog are
 shared in `web/static/entries.js`.
-The per-account `home_module` setting accepts an enabled module ID.
+The per-account `home_module` setting accepts an enabled module ID. `modules`
+takes the diaries an account uses (`music,video`), also in `PUT /api/users/{id}`,
+and `language` is `en`, `de` or empty for the browser's language.
 `GET /api/video/home` returns the video shelves. `GET /api/video/titles?q=…`
 searches the signed-in user's local titles with optional `kind` and `offset`
 parameters. Use `kind=movie` or `kind=show` without a query to browse.

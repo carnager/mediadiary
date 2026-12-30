@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -151,15 +152,18 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{
 		"authenticated": actor != nil,
 		"can_read":      target != nil,
+		"language":      s.uiLanguage(r, actor),
 	}
 	if actor != nil {
+		modules := s.userModules(actor.ID)
 		if s.Enabled("music") {
 			n, _ := s.st.ListenCount(r.Context(), actor.ID)
 			out["listens"] = n
 			// The journal is worth a menu item once there is something to combine.
-			out["journal"] = n > 0 && s.video != nil && s.video.HasWatches(r.Context(), actor.ID)
+			out["journal"] = n > 0 && len(modules) > 1 && s.video.HasWatches(r.Context(), actor.ID)
 		}
-		out["modules"] = s.modules
+		out["modules"] = modules
+		out["server_modules"] = s.modules
 		out["home_module"] = s.homeModule(actor.ID)
 		langs := s.st.UserLanguages(actor.ID)
 		out["tmdb_language"] = langs.TMDB
@@ -1243,10 +1247,12 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{
 		"wikipedia_language": langs.Wikipedia,
 		"tmdb_language":      langs.TMDB,
+		"language":           langs.Interface,
 		"wikipedia_default":  s.st.Setting("wiki_lang"),
 		"username":           u.Username,
 		"timezone":           u.Timezone,
 		"home_module":        s.homeModule(u.ID),
+		"modules":            s.userModules(u.ID),
 		"public":             boolFlag(u.Public),
 		"password_set":       u.PasswordSet(),
 		"is_admin":           u.IsAdmin,
@@ -1338,6 +1344,18 @@ func (s *Server) handleSaveSettings(w http.ResponseWriter, r *http.Request) {
 			*tmdb = lang + "-" + strings.ToUpper(region)
 		}
 	}
+	ui := body["language"]
+	if ui != nil && *ui != "" && !slices.Contains(uiLanguages, *ui) {
+		apiError(w, 400, "Choose an available language")
+		return
+	}
+	var modules []string
+	if v := body["modules"]; v != nil {
+		if modules, err = s.parseModules(*v); err != nil {
+			apiError(w, 400, err.Error())
+			return
+		}
+	}
 	if home := body["home_module"]; home != nil && !s.Enabled(*home) {
 		apiError(w, 400, "Choose an enabled diary")
 		return
@@ -1395,9 +1413,15 @@ func (s *Server) handleSaveSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if wiki != nil || tmdb != nil {
+	if modules != nil {
+		if err := s.setModules(u.ID, modules); err != nil {
+			serverError(w, err)
+			return
+		}
+	}
+	if wiki != nil || tmdb != nil || ui != nil {
 		refresh := s.video != nil && tmdb != nil && s.st.UserLanguages(u.ID).TMDB != *tmdb
-		if err := s.st.SetUserLanguages(u.ID, wiki, tmdb); err != nil {
+		if err := s.st.SetUserLanguages(u.ID, wiki, tmdb, ui); err != nil {
 			serverError(w, err)
 			return
 		}
@@ -1641,11 +1665,12 @@ func (s *Server) handleUsers(w http.ResponseWriter, r *http.Request) {
 	}
 	type account struct {
 		store.User
-		VideoPublic bool `json:"video_public"`
+		VideoPublic bool     `json:"video_public"`
+		Modules     []string `json:"modules"`
 	}
 	out := make([]account, len(users))
 	for i, u := range users {
-		out[i] = account{u, s.video != nil && s.video.Public(u.ID)}
+		out[i] = account{u, s.video != nil && s.video.Public(u.ID), s.userModules(u.ID)}
 	}
 	writeJSON(w, 200, map[string]any{"users": out})
 }
@@ -1700,6 +1725,7 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Password *string `json:"password"`
 		IsAdmin  *bool   `json:"is_admin"`
+		Modules  *string `json:"modules"`
 	}
 	if err := decodeBody(r, &body); err != nil {
 		apiError(w, 400, "invalid JSON")
@@ -1712,6 +1738,21 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(*body.Password) > maxPasswordLen {
 			apiError(w, 400, "password is too long")
+			return
+		}
+	}
+	if body.Modules != nil {
+		modules, err := s.parseModules(*body.Modules)
+		if err != nil {
+			apiError(w, 400, err.Error())
+			return
+		}
+		if _, err := s.st.UserByID(id); err != nil {
+			serverError(w, err)
+			return
+		}
+		if err := s.setModules(id, modules); err != nil {
+			serverError(w, err)
 			return
 		}
 	}

@@ -2,24 +2,24 @@
 
 const videoModule = {
   id: 'video',
-  label: 'Movies & TV',
+  label: tr('Movies & TV'),
   home: '/video',
   private: true,
   nav: [
-    ['video', '/video', 'Home', '<path d="M3 10l9-7 9 7v11h-7v-7h-4v7H3z"/>'],
-    ['movies', '/video/movies', 'Movies', '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 9h4m10 0h4M3 15h4m10 0h4"/>'],
-    ['shows', '/video/shows', 'TV shows', '<rect x="2" y="6" width="20" height="15" rx="2"/><path d="m8 2 4 4 4-4M7 11h6m-6 4h3"/>'],
-    ['tracking', '/video/progress', 'TV progress', '<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>'],
-    ['calendar', '/video/calendar', 'Calendar', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3m4 0h3"/>'],
-    ['history', '/video/history', 'Watch history', '<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l4 2"/>'],
-    ['watchlist', '/video/watchlist', 'Watchlist', '<path d="M6 4h12v17l-6-4-6 4z"/>'],
-    ['collection', '/video/collection', 'Collection', '<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/>'],
-    ['ratings', '/video/ratings', 'Ratings', '<path d="m12 3 2.9 6 6.6.9-4.8 4.7 1.1 6.4-5.8-3.1L6.2 21l1.1-6.4-4.8-4.7L9 9z"/>'],
-    ['stats', '/video/stats', 'Statistics', '<path d="M5 20V10M12 20V4M19 20v-7"/>'],
-    ['reports', '/video/reports', 'Reports', '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'],
-    ['badges', '/video/badges', 'Badges', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="12" r="2"/><path d="M13 10h5M13 14h3.5"/>'],
-    ['import', '/video/import', 'Import & export', '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>'],
-    ['devices', '/video/devices', 'Devices', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'],
+    ['video', '/video', tr('Home'), '<path d="M3 10l9-7 9 7v11h-7v-7h-4v7H3z"/>'],
+    ['movies', '/video/movies', tr('Movies'), '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 9h4m10 0h4M3 15h4m10 0h4"/>'],
+    ['shows', '/video/shows', tr('TV shows'), '<rect x="2" y="6" width="20" height="15" rx="2"/><path d="m8 2 4 4 4-4M7 11h6m-6 4h3"/>'],
+    ['tracking', '/video/progress', tr('TV progress'), '<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>'],
+    ['calendar', '/video/calendar', tr('Calendar'), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3m4 0h3"/>'],
+    ['history', '/video/history', tr('Watch history'), '<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l4 2"/>'],
+    ['watchlist', '/video/watchlist', tr('Watchlist'), '<path d="M6 4h12v17l-6-4-6 4z"/>'],
+    ['collection', '/video/collection', tr('Collection'), '<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/>'],
+    ['ratings', '/video/ratings', tr('Ratings'), '<path d="m12 3 2.9 6 6.6.9-4.8 4.7 1.1 6.4-5.8-3.1L6.2 21l1.1-6.4-4.8-4.7L9 9z"/>'],
+    ['stats', '/video/stats', tr('Statistics'), '<path d="M5 20V10M12 20V4M19 20v-7"/>'],
+    ['reports', '/video/reports', tr('Reports'), '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'],
+    ['badges', '/video/badges', tr('Badges'), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="12" r="2"/><path d="M13 10h5M13 14h3.5"/>'],
+    ['import', '/video/import', tr('Import & export'), '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>'],
+    ['devices', '/video/devices', tr('Devices'), '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'],
   ],
   routes: [
     [/^\/video$/, 'video', (v) => pageVideoHome(v)],
@@ -38,7 +38,7 @@ const videoModule = {
     [/^\/video\/import$/, 'import', (v) => pageVideoImport(v)],
     [/^\/video\/devices$/, 'devices', (v) => pageDevices(v)],
   ],
-  search: 'Search movies & TV…',
+  search: tr('Search movies & TV…'),
   results: '/video/search?q=',
   find: findVideo,
 };
@@ -53,14 +53,14 @@ function videoBookmark(q) {
 
 function videoFilter(q, list) {
   const hasShows = ['watchlist', 'ratings'].includes(list);
-  const kinds = [['', 'All types'], ['movie', 'Movies'], ['episode', 'Episodes']];
-  if (hasShows) kinds.push(['show', 'TV shows']);
-  const statuses = [['', 'Any status'], ['unwatched', 'Unwatched'], ['watched', 'Watched']];
-  const sorts = [['', 'Newest first'], ['oldest', 'Oldest first'], ['title', 'Title A–Z']];
-  if (list === 'ratings') sorts.push(['rating', 'Highest rated']);
+  const kinds = [['', tr('All types')], ['movie', tr('Movies')], ['episode', tr('Episodes')]];
+  if (hasShows) kinds.push(['show', tr('TV shows')]);
+  const statuses = [['', tr('Any status')], ['unwatched', tr('Unwatched')], ['watched', tr('Watched')]];
+  const sorts = [['', tr('Newest first')], ['oldest', tr('Oldest first')], ['title', tr('Title A–Z')]];
+  if (list === 'ratings') sorts.push(['rating', tr('Highest rated')]);
   const options = (pairs, key) => pairs.map(([val, label]) => html`<option value="${val}" ${q.get(key) === val ? raw('selected') : ''}>${label}</option>`);
   return html`<form class="video-filter row wrap" role="search">
-    <input type="search" name="q" placeholder="Search ${videoLists[list].toLowerCase()}…" aria-label="Search titles" maxlength="160" value="${q.get('q')}">
+    <input type="search" name="q" placeholder="${videoSearches[list]}" aria-label="Search titles" maxlength="160" value="${q.get('q')}">
     <select name="kind" aria-label="Media type">${options(kinds, 'kind')}</select>
     ${list !== 'history' ? html`<select name="status" aria-label="Watch status">${options(statuses, 'status')}</select>
       <select name="sort" aria-label="Sort order">${options(sorts, 'sort')}</select>` : ''}
@@ -88,10 +88,10 @@ function bindVideoFilter(view, q) {
 function listButtons(item, series, tracking) {
   const button = (list, active, on, off) => html`<button class="ghost small" data-list="${list}" aria-pressed="${String(active)}">${active ? off : on}</button>`;
   return html`<div class="row wrap title-controls" data-scope="${series ? 'series' : 'title'}">
-    ${button('watchlist', item.watchlist, '+ Watchlist', '✓ On watchlist')}
-    ${series ? '' : button('collection', item.collection, '+ Collection', '✓ Collected')}
+    ${button('watchlist', item.watchlist, tr('+ Watchlist'), tr('✓ On watchlist'))}
+    ${series ? '' : button('collection', item.collection, tr('+ Collection'), tr('✓ Collected'))}
     ${series ? html`<label class="row">Tracking ${trackingSelect(tracking, item.media.show.title)}</label>` : ''}
-    <label class="row">Rating<select class="title-rating" aria-label="${series ? 'Series' : 'Title'} rating">
+    <label class="row">Rating<select class="title-rating" aria-label="${series ? tr('Series') : tr('Title')} rating">
       <option value="0">Unrated</option>
       ${Array.from({ length: 10 }, (_, i) => html`<option value="${i + 1}" ${item.rating === i + 1 ? raw('selected') : ''}>${i + 1}/10</option>`)}
     </select></label>
@@ -107,9 +107,9 @@ async function pageVideoStats(view, q) {
     <div class="page-head"><div><h1 class="page-title">Viewing statistics</h1>
       <div class="page-sub">${range.label}</div></div>${periodControl(range, q)}</div>
     <div class="stats diary-stats">
-      ${statCard('Watch time', watchTime(data), undefined, undefined, 'accent')}${statCard('Movie plays',fmt(movies.plays))}${statCard('Episode plays',fmt(episodes.plays))}
-      ${statCard('Series',fmt(data.shows.watched))}${statCard('Rewatches',fmt(data.rewatches))}
-      ${statCard('Active days',fmt(data.days))}${statCard('Longest streak',plural(data.longest_streak, 'day'))}
+      ${statCard(tr('Watch time'), watchTime(data), undefined, undefined, 'accent')}${statCard(tr('Movie plays'),fmt(movies.plays))}${statCard(tr('Episode plays'),fmt(episodes.plays))}
+      ${statCard(tr('Series'),fmt(data.shows.watched))}${statCard(tr('Rewatches'),fmt(data.rewatches))}
+      ${statCard(tr('Active days'),fmt(data.days))}${statCard(tr('Longest streak'),plural(data.longest_streak, 'day'))}
     </div>
     ${runtimeNote(data.pending, data.untimed)}
     ${data.total_plays ? html`<section class="section card">
@@ -118,18 +118,18 @@ async function pageVideoStats(view, q) {
     </section>
     <div class="grid-2 section">
       <section class="card"><div class="section-head"><h2>Most watched series</h2></div>
-        ${data.series.length ? seriesRanks(data.series) : empty('No episodes this period')}
+        ${data.series.length ? seriesRanks(data.series) : empty(tr('No episodes this period'))}
       </section>
       <section class="card"><div class="section-head"><h2>When you watch</h2></div>
         ${heatmap(data.clock)}<p class="muted small">Watch completions by weekday and hour · ${ME.timezone}</p></section>
-    </div>` : empty('No watches in this period')}
+    </div>` : empty(tr('No watches in this period'))}
     ${ME.tmdb_configured ? videoCredits() : ''}`.s;
   bindPeriod(view, q, {persist:false});
   bindRuntimes(view, data.pending);
 }
 
 function videoLabel(e) {
-  return e.detail || ({movie: 'Movie', show: 'TV show', episode: 'Episode'})[e.kind];
+  return e.detail || ({movie: tr('Movie'), show: tr('TV show'), episode: tr('Episode')})[e.kind];
 }
 
 // Give local entries a stable cover, including when artwork is unavailable.
@@ -140,7 +140,7 @@ function coverStyle(title) {
 }
 
 function videoCard(e, list) {
-  const status = e.plays ? (e.kind === 'show' ? plural(e.plays, 'episode play') : e.plays > 1 ? plural(e.plays, 'play') : 'Watched') : '';
+  const status = e.plays ? (e.kind === 'show' ? plural(e.plays, 'episode play') : e.plays > 1 ? plural(e.plays, 'play') : tr('Watched')) : '';
   return html`<a href="${cardURL(e)}" ${e.series ? raw('data-series') : ''} class="video-tile" data-title-source="${e.source || 'library'}" data-title-id="${e.id}" title="${e.title} · ${videoLabel(e)}">
     <span class="cover" ${coverStyle(e.title)}>
       <span class="cover-type" aria-hidden="true">${e.detail?.split(' · ')[0] || videoLabel(e)}</span>
@@ -211,12 +211,12 @@ function videoFeature(e, label) {
 async function pageVideoHome(view) {
   const data = await api('/api/video/home');
   const sections = [
-    ['progress', 'Continue watching', '/video/history#in-progress'],
-    ['next', 'Up next', '/video/progress'],
-    ['watchlist', 'Watchlist', '/video/watchlist'],
-    ['recent', 'Recently watched', '/video/history'],
-    ['collection', 'Unwatched in collection', '/video/collection?status=unwatched'],
-    ['ratings', 'Recently rated', '/video/ratings'],
+    ['progress', tr('Continue watching'), '/video/history#in-progress'],
+    ['next', tr('Up next'), '/video/progress'],
+    ['watchlist', tr('Watchlist'), '/video/watchlist'],
+    ['recent', tr('Recently watched'), '/video/history'],
+    ['collection', tr('Unwatched in collection'), '/video/collection?status=unwatched'],
+    ['ratings', tr('Recently rated'), '/video/ratings'],
   ];
   const first = sections.find(([key]) => data[key].length);
   const feature = first && data[first[0]][0];
@@ -257,7 +257,7 @@ function enrichCard(el, d) {
   img.src = src;
 }
 
-const videoForms = { history: 'Log a watch', watchlist: 'Add to watchlist', ratings: 'Rate a title', collection: 'Add to collection' };
+const videoForms = { history: tr('Log a watch'), watchlist: tr('Add to watchlist'), ratings: tr('Rate a title'), collection: tr('Add to collection') };
 
 function openVideoForm(list = 'history') {
   const history = list === 'history';
@@ -273,12 +273,12 @@ function openVideoForm(list = 'history') {
     <div id="tmdb-results" class="row wrap" aria-live="polite"></div>
     ${history ? html`<label class="field">Watched at<input type="datetime-local" name="date" step="1" value="${toField(nowSeconds())}" required></label>` : ''}
     ${list === 'ratings' ? html`<label class="field">Rating<select name="rating" required><option value="">Select</option>${Array.from({ length: 10 }, (_, i) => html`<option value="${i+1}">${i+1}/10</option>`)}</select></label>` : ''}
-    <div class="row"><button class="primary">${history ? 'Add watch' : videoForms[list]}</button><button type="button" class="ghost" data-close>Cancel</button></div>
+    <div class="row"><button class="primary">${history ? tr('Add watch') : videoForms[list]}</button><button type="button" class="ghost" data-close>Cancel</button></div>
   </form>`);
   const form = $('form', el);
   form.elements.title.focus();
   form.elements.kind.onchange = () => {
-    $('.log-title span', form).textContent = form.elements.kind.value === 'movie' ? 'Movie title' : 'Show title';
+    $('.log-title span', form).textContent = form.elements.kind.value === 'movie' ? tr('Movie title') : tr('Show title');
     for (const field of [form.elements.season, form.elements.number]) {
       field.disabled = form.elements.kind.value !== 'episode';
       field.parentElement.hidden = field.disabled;
@@ -298,13 +298,13 @@ function openVideoForm(list = 'history') {
     try {
       if (history) {
         const at = fromField(f.get('date'));
-        if (!(at > 0)) throw new Error('Invalid date/time');
+        if (!(at > 0)) throw new Error(tr('Invalid date/time'));
         const body = [{ ...media, watched_at: new Date(at * 1000).toISOString() }];
         const result = await api('/api/video/history', { method: 'POST', body });
-        toast(result.movies + result.episodes ? 'Watch added' : 'Already in your diary');
+        toast(result.movies + result.episodes ? tr('Watch added') : tr('Already in your diary'));
       } else {
         await api('/api/video/library/' + list, { method: 'PUT', body: { ...media, rating: Number(f.get('rating')) } });
-        toast('Saved to ' + videoLists[list]);
+        toast(tr`Saved to ${videoLists[list]}`);
       }
       close();
       refresh();
@@ -314,7 +314,7 @@ function openVideoForm(list = 'history') {
 
 document.addEventListener('click', async e => {
   const btn = e.target.closest('[data-progress-delete]');
-  if (!btn || !confirm('Discard this resume point?')) return;
+  if (!btn || !confirm(tr('Discard this resume point?'))) return;
   try {
     await api('/api/video/progress/' + btn.dataset.progressDelete, { method: 'DELETE' });
     refresh();
@@ -327,28 +327,28 @@ function pageVideoImport(view) {
     <div class="card">
       <div class="src-head"><div class="src-logo file">file</div><div><h3>Trakt export or diary backup</h3>
         <div class="faint small">History, progress, watchlist, ratings and collection from a ZIP, or watches from JSON</div></div></div>
-      ${dropZone('.zip,.json,application/zip,application/json', 'ZIP or JSON, up to 32 MiB')}
+      ${dropZone('.zip,.json,application/zip,application/json', tr('ZIP or JSON, up to 32 MiB'))}
       <div class="import-result" role="status"></div>
     </div>
-    ${exportCard('The library ZIP holds everything: history, resume points, watchlist, ratings and collection. It can be imported again, and so can the history JSON.', [
-      ['Library ZIP', '/api/video/backup'], ['Watches CSV', '/api/video/history?format=csv'], ['Watches JSON', '/api/video/history?format=json']], ['Watch history', '/video/history'])}`.s;
+    ${exportCard(tr('The library ZIP holds everything: history, resume points, watchlist, ratings and collection. It can be imported again, and so can the history JSON.'), [
+      [tr('Library ZIP'), '/api/video/backup'], [tr('Watches CSV'), '/api/video/history?format=csv'], [tr('Watches JSON'), '/api/video/history?format=json']], [tr('Watch history'), '/video/history'])}`.s;
   const box = $('.import-result', view);
   bindDrop(view, async file => {
-    if (file.size > 32 * 1024 * 1024) throw new Error('Choose a file up to 32 MiB');
+    if (file.size > 32 * 1024 * 1024) throw new Error(tr('Choose a file up to 32 MiB'));
     box.innerHTML = '<p class="muted">Importing…</p>';
     try {
       const r = await api('/api/video/import', { method: 'POST', body: file });
       box.innerHTML = html`<div class="notice"><div><b>Import complete</b>
         <div>${plural(r.movies,'movie')} · ${plural(r.episodes,'episode')} · ${plural(r.progress,'resume point')} · ${fmt(r.watchlist)} on watchlist · ${plural(r.ratings,'rating')} · ${fmt(r.collection)} in collection${r.tracking ? ' · ' + plural(r.tracking, 'show status', 'show statuses') : ''} · ${fmt(r.skipped)} skipped</div>
         <a href="/video/history">Open watch history</a></div></div>`.s;
-      toast('Import complete');
+      toast(tr('Import complete'));
     } catch (err) { box.replaceChildren(); throw err; }
   });
 }
 
 async function findVideo(term) {
   const q = encodeURIComponent(term);
-  const groups = await Promise.all([['show', 'TV shows'], ['movie', 'Movies'], ['episode', 'Episodes']].map(async ([kind, label]) =>
+  const groups = await Promise.all([['show', tr('TV shows')], ['movie', tr('Movies')], ['episode', tr('Episodes')]].map(async ([kind, label]) =>
     ({ label, ...await api('/api/video/titles?kind=' + kind + '&q=' + q) })));
   const total = groups.reduce((n, g) => n + g.total, 0);
   if (!total) return html``;
@@ -371,18 +371,18 @@ async function pageDevices(view) {
     </div>
     <section class="section"><div class="section-head"><h2>Devices</h2></div>
     ${devices.length ? devices.map(d => html`<div class="token-row"><div class="diary-title"><b>${d.client_id}</b>
-      <div class="muted small">${d.library ? 'History + library' : 'History only'} · Added ${fmtDate(d.created_at)}</div></div>
-      <button class="danger small" data-device="${d.id}">Revoke</button></div>`) : empty('No devices connected')}</section>`.s;
+      <div class="muted small">${d.library ? tr('History + library') : tr('History only')} · Added ${fmtDate(d.created_at)}</div></div>
+      <button class="danger small" data-device="${d.id}">Revoke</button></div>`) : empty(tr('No devices connected'))}</section>`.s;
   $('#pair', view).onsubmit = async (e) => {
     e.preventDefault();
     try {
       await api('/api/video/devices', { method: 'POST', body: { user_code: e.target.elements.code.value, library: e.target.elements.library.checked } });
-      toast('Device authorized');
+      toast(tr('Device authorized'));
       render();
     } catch (err) { toast(err.message, true); }
   };
   $$('[data-device]', view).forEach(btn => btn.onclick = async () => {
-    if (!confirm('Revoke access for this device?')) return;
+    if (!confirm(tr('Revoke access for this device?'))) return;
     try {
       await api('/api/video/devices/' + btn.dataset.device, { method: 'DELETE' });
       render();
@@ -390,7 +390,8 @@ async function pageDevices(view) {
   });
 }
 
-const videoLists = { history: 'History', watchlist: 'Watchlist', ratings: 'Ratings', collection: 'Collection', stats: 'Statistics' };
+const videoSearches = { history: tr('Search history…'), watchlist: tr('Search watchlist…'), ratings: tr('Search ratings…'), collection: tr('Search collection…') };
+const videoLists = { history: tr('History'), watchlist: tr('Watchlist'), ratings: tr('Ratings'), collection: tr('Collection'), stats: tr('Statistics') };
 
 function videoArt(source, id, kind) {
   return html`<span class="video-art" data-title-source="${source}" data-title-id="${id}">${diaryIcon(kind)}</span>`;
@@ -415,16 +416,16 @@ async function pageVideoList(view, list, q) {
   const rows = entries => entries.map(e => videoCard(e, list));
   const compact = store.get('md-video-list', false);
   const filtered = search || term || q.get('kind') || q.get('status');
-  view.innerHTML = html`<div class="page-head"><div><h1 class="page-title">${search ? 'Library search' : list === 'movies' ? 'Movies' : list === 'shows' ? 'TV shows' : videoLists[list]}</h1>
-    <div class="page-sub">${plural(data.total, 'title')}${term ? ' matching “' + term + '”' : ''}</div></div>
+  view.innerHTML = html`<div class="page-head"><div><h1 class="page-title">${search ? tr('Library search') : list === 'movies' ? tr('Movies') : list === 'shows' ? tr('TV shows') : videoLists[list]}</h1>
+    <div class="page-sub">${term ? tr`${plural(data.total, 'title')} matching “${term}”` : plural(data.total, 'title')}</div></div>
     <div class="row wrap"><div class="seg" role="group" aria-label="Library layout">
       <button data-layout="grid">Posters</button><button data-layout="list">List</button>
     </div>${search || browse ? '' : html`<button class="primary small" data-log>${raw(icons.plus)} ${videoForms[list]}</button>`}</div></div>
     ${browse ? html`<form class="video-filter row wrap" role="search">
-      <input type="search" name="q" value="${term}" aria-label="Search this library" placeholder="${list === 'shows' ? 'Search TV shows…' : 'Search movies…'}">
+      <input type="search" name="q" value="${term}" aria-label="Search this library" placeholder="${list === 'shows' ? tr('Search TV shows…') : tr('Search movies…')}">
       <button class="btn">Search</button>${term ? html`<button type="reset" class="ghost">Clear</button>` : ''}
     </form>` : search ? '' : videoFilter(q, list)}
-    <div id="library-list" class="poster-grid">${data.total ? rows(data.events) : empty(filtered ? 'No matching titles' : 'No entries yet', filtered ? 'Try another search or filter.' : browse ? 'Log a watch or add a title to your watchlist.' : html`Add a title or <a href="/video/import">import a Trakt ZIP</a>.`)}</div>
+    <div id="library-list" class="poster-grid">${data.total ? rows(data.events) : empty(filtered ? tr('No matching titles') : tr('No entries yet'), filtered ? tr('Try another search or filter.') : browse ? tr('Log a watch or add a title to your watchlist.') : html`Add a title or <a href="/video/import">import a Trakt ZIP</a>.`)}</div>
     <button class="ghost" id="diary-more" ${data.total > data.events.length ? '' : raw('hidden')}>Load more</button>`.s;
   const layout = compact => {
     $('#library-list', view).classList.toggle('compact', compact);
@@ -579,7 +580,7 @@ function bindVideoSearch(form) {
   function reset() {
     delete form.dataset.tmdb;
     results.replaceChildren();
-    find.textContent = 'Search TMDB';
+    find.textContent = tr('Search TMDB');
   }
   for (const input of [fields.kind, fields.title, fields.year]) input.addEventListener('input', reset);
   find.onclick = async () => {
@@ -592,14 +593,14 @@ function bindVideoSearch(form) {
       const matches = await api('/api/video/search?' + params);
       if (params !== query()) return;
       results.innerHTML = matches.length ? val(matches.map(d => html`<button type="button" class="btn">
-        ${d.image ? html`<img src="${d.image}" alt="">` : ''}${d.title}${d.year ? ' (' + d.year + ')' : ''}</button>`)) : 'No matches. You can still add the watch manually.';
+        ${d.image ? html`<img src="${d.image}" alt="">` : ''}${d.title}${d.year ? ' (' + d.year + ')' : ''}</button>`)) : tr('No matches. You can still add the watch manually.');
       $$('button', results).forEach((btn, i) => btn.onclick = () => {
         const d = matches[i];
         fields.title.value = d.title;
         fields.year.value = d.year || '';
         form.dataset.tmdb = d.id;
         results.replaceChildren();
-        find.textContent = 'Matched · Change';
+        find.textContent = tr('Matched · Change');
       });
     } catch (err) { toast(err.message, true); }
     finally { find.disabled = false; }
@@ -637,7 +638,7 @@ function renderNowWatching(item, side, slot) {
   const featured = hero && String(item?.id) === hero.dataset.titleId;
   if (hero) {
     const label = $('.feature-label', hero);
-    label.textContent = featured ? 'Now watching' : label.dataset.label;
+    label.textContent = featured ? tr('Now watching') : label.dataset.label;
     label.classList.toggle('watching-live', !!featured);
     if (featured) {
       $('.feature-progress i', hero).style.width = item.progress + '%';

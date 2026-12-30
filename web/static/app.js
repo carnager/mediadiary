@@ -23,8 +23,9 @@ function val(v) {
   return esc(v);
 }
 function html(strings, ...vals) {
-  let out = strings[0];
-  for (let i = 0; i < vals.length; i++) out += val(vals[i]) + strings[i + 1];
+  const { text, order } = trTemplate(strings, esc);
+  let out = text[0];
+  for (let i = 0; i < order.length; i++) out += val(vals[order[i]]) + text[i + 1];
   return raw(out);
 }
 const store = {
@@ -32,37 +33,41 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } },
 };
 
-const nf = new Intl.NumberFormat();
+const nf = new Intl.NumberFormat(locale);
 const fmt = (n) => nf.format(Math.round(n || 0));
-const plural = (n, s, p) => `${fmt(n)} ${n === 1 ? s : (p || s + 's')}`;
+function plural(n, one, many = one + 's') {
+  if (Array.isArray(texts[one])) [one, many] = texts[one];
+  return `${fmt(n)} ${n === 1 ? one : many}`;
+}
 function fmtDur(sec) {
   sec = Math.round(sec || 0);
   const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
-  if (d > 0) return raw(`${fmt(d)}<small>d</small> ${h}<small>h</small>`);
-  if (h > 0) return raw(`${h}<small>h</small> ${m}<small>m</small>`);
-  return raw(`${m}<small>m</small>`);
+  if (d > 0) return raw(`${fmt(d)}<small>${tr('d')}</small> ${h}<small>${tr('h')}</small>`);
+  if (h > 0) return raw(`${h}<small>${tr('h')}</small> ${m}<small>${tr('m')}</small>`);
+  return raw(`${m}<small>${tr('m')}</small>`);
 }
 function fmtDurText(sec) {
   sec = Math.round(sec || 0);
   const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
-  if (d > 0) return `${fmt(d)}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
+  if (d > 0) return `${fmt(d)}${tr('d')} ${h}${tr('h')}`;
+  if (h > 0) return `${h}${tr('h')} ${m}${tr('m')}`;
+  return `${m}${tr('m')}`;
 }
-const dateFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const timeFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
-const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+const dateFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+const dayFmt = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const timeFmt = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
+const monthFmt = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
 const fmtDate = (ts) => ts ? zoneFormat(ts, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 function ago(ts) {
   const s = Date.now() / 1000 - ts;
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)} d ago`;
+  if (s < 60) return tr('just now');
+  if (s < 3600) return tr`${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return tr`${Math.floor(s / 3600)} h ago`;
+  if (s < 86400 * 7) return tr`${Math.floor(s / 86400)} d ago`;
   return fmtDate(ts);
 }
-const pct = (x, digits = 0) => `${(x * 100).toFixed(digits)}%`;
+const dec = (n, digits = 1) => n.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const pct = (x, digits = 0) => `${dec(x * 100, digits)}%`;
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -113,7 +118,7 @@ function viewingCount() {
   if (VIEW_USER && ME?.viewing) return ME.viewing.listens || 0;
   return ME?.listens || 0;
 }
-class APIError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
+class APIError extends Error { constructor(msg, code) { super(tr(msg)); this.code = code; } }
 async function api(path, opts = {}) {
   const o = { headers: {}, credentials: 'same-origin', ...opts };
   if (o.body && !(o.body instanceof FormData) && !(o.body instanceof Blob) && typeof o.body !== 'string') {
@@ -122,7 +127,8 @@ async function api(path, opts = {}) {
   }
   const r = await fetch(path, o);
   let data = null;
-  try { data = await r.json(); } catch { }
+  // The labels from the server are names of periods.
+  try { data = JSON.parse(await r.text(), (key, value) => key === 'label' && value ? trLabel(value) : value); } catch { }
   if (!r.ok) {
     if (r.status === 401 && !path.startsWith('/api/login')) {
       LAST_ME_PATH = undefined;
@@ -165,8 +171,8 @@ async function copyText(text) {
 }
 
 // ---------------------------------------------------------------- range
-const PERIODS = [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['all', 'All time']];
-const ROLLING = [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['365d', 'Last 365 days'], ['custom', 'Custom…']];
+const PERIODS = [['week', tr('Week')], ['month', tr('Month')], ['year', tr('Year')], ['all', tr('All time')]];
+const ROLLING = [['7d', tr('Last 7 days')], ['30d', tr('Last 30 days')], ['90d', tr('Last 90 days')], ['365d', tr('Last 365 days')], ['custom', tr('Custom…')]];
 function rangeParams(q) {
   const p = new URLSearchParams();
   const period = q.get('period') || store.get('md-period', 'week');
@@ -185,7 +191,7 @@ function periodControl(range, q) {
   return html`<div class="period">
     <div class="seg">${PERIODS.map(([k, l]) => html`<button data-go="${link({ period: k, date: null, from: null, to: null })}" data-period="${k}" class="${cur === k ? 'on' : ''}">${l}</button>`)}</div>
     <select class="period-more${rolling ? ' on' : ''}" aria-label="More periods">
-      <option value="">${rolling ? '' : 'More…'}</option>
+      <option value="">${rolling ? '' : tr('More…')}</option>
       ${ROLLING.map(([k, l]) => html`<option value="${k}" ${cur === k ? raw('selected') : ''}>${l}</option>`)}
     </select>
     ${cur === 'custom' ? html`<span class="row period-custom"><input type="date" class="cf" value="${q.get('from') || ''}"><span class="faint">–</span><input type="date" class="ct" value="${q.get('to') || ''}"><button class="small btn apply-custom">Apply</button></span>` : ''}
@@ -235,7 +241,7 @@ function bucketTip(b, unit) {
   switch (unit) {
     case 'hour': label = `${String(d.getHours()).padStart(2, '0')}:00`; break;
     case 'day': label = dayFmt.format(d); break;
-    case 'week': label = 'Week of ' + dateFmt.format(d); break;
+    case 'week': label = tr`Week of ${dateFmt.format(d)}`; break;
     case 'month': label = monthFmt.format(d); break;
     default: label = String(d.getFullYear());
   }
@@ -273,7 +279,7 @@ function drawChart(el) {
     const href = b.listens && link ? link(b) : '';
     const goAttr = href ? ` data-bar-href="${esc(href)}"` : '';
     const clickCls = href ? ' clickable' : '';
-    const tip = `<b>${fmt(b.listens)}</b> ${b.listens === 1 ? noun : noun + 's'} · ${esc(bucketTip(b, unit))}`;
+    const tip = `<b>${plural(b.listens, noun)}</b> · ${esc(bucketTip(b, unit))}`;
     s += `<rect class="bar-bg${clickCls}" x="${padL + i * slot}" y="${padT}" width="${slot}" height="${innerH}" data-tip="${esc(tip)}"${goAttr}/>`;
     if (bh) s += `<rect class="bar-r ${cls}${clickCls}" x="${x}" y="${padT + innerH - bh}" width="${bw}" height="${bh}" rx="${Math.min(3, bw / 3)}" data-tip="${esc(tip)}"${goAttr}/>`;
     if (i % every === 0) {
@@ -281,8 +287,8 @@ function drawChart(el) {
       if (unit !== 'label') {
         const d = new Date(b.start * 1000);
         if (unit === 'day') lab = n > 10 ? String(d.getDate()) : b.label.split(' ')[0];
-        if (unit === 'week') lab = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-        if (unit === 'month') lab = n > 14 ? d.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }) : d.toLocaleDateString(undefined, { month: 'short' });
+        if (unit === 'week') lab = d.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+        if (unit === 'month') lab = n > 14 ? d.toLocaleDateString(locale, { month: 'short', year: '2-digit' }) : d.toLocaleDateString(locale, { month: 'short' });
       }
       s += `<text class="axis" x="${padL + i * slot + slot / 2}" y="${h - 5}" text-anchor="middle">${esc(lab)}</text>`;
     }
@@ -299,7 +305,7 @@ function hydrateCharts(root) {
     chartRO.observe(el);
   });
 }
-const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WD = [tr('Mon'), tr('Tue'), tr('Wed'), tr('Thu'), tr('Fri'), tr('Sat'), tr('Sun')];
 function heatmap(clock) {
   const max = clock.max || 1;
   let s = '<div class="heat"><div></div>';
@@ -309,7 +315,7 @@ function heatmap(clock) {
     row.forEach((v, h) => {
       const a = v ? 0.12 + 0.88 * Math.pow(v / max, 0.7) : 0;
       const style = v ? `background:color-mix(in srgb, var(--accent) ${Math.round(a * 100)}%, var(--surface-2))` : '';
-      s += `<div class="c" style="${style}" data-tip="<b>${fmt(v)}</b> on ${WD[d]} ${String(h).padStart(2, '0')}:00–${String(h + 1).padStart(2, '0')}:00"></div>`;
+      s += `<div class="c" style="${style}" data-tip="<b>${fmt(v)}</b> · ${WD[d]} ${String(h).padStart(2, '0')}:00–${String(h + 1).padStart(2, '0')}:00"></div>`;
     });
   });
   return raw(s + '</div>');
@@ -330,7 +336,7 @@ window.addEventListener('scroll', () => ($('#tip').hidden = true), { passive: tr
 // ---------------------------------------------------------------- shared pieces
 function delta(cur, prev, prevLabel) {
   if (prev === undefined || prev === null) return '';
-  const tip = prevLabel !== undefined ? `Previous period: ${prevLabel}` : 'vs previous period';
+  const tip = prevLabel !== undefined ? tr`Previous period: ${prevLabel}` : tr('vs previous period');
   if (!prev) return cur ? html`<span class="delta up" title="${tip}">new</span>` : html`<span class="delta" title="${tip}">0%</span>`;
   const d = (cur - prev) / prev;
   if (Math.abs(d) < 0.005) return html`<span class="delta" title="${tip}">0%</span>`;
@@ -368,7 +374,7 @@ document.addEventListener('click', async (e) => {
   const button = e.target.closest('[data-copy]');
   if (!button) return;
   const ok = await copyText(button.dataset.copy);
-  toast(ok ? 'Copied' : 'Copy failed', !ok);
+  toast(ok ? tr('Copied') : tr('Copy failed'), !ok);
 });
 
 async function pageLogin(view, q) {
@@ -389,7 +395,7 @@ async function pageLogin(view, q) {
       VIEW_USER = null;
       await refreshMe();
       const next = q.get('next') || '/';
-      navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/', true);
+      leaveTo(next.startsWith('/') && !next.startsWith('//') ? next : '/');
     } catch (err) { toast(err.message, true); }
   });
 }
@@ -422,7 +428,7 @@ function updateNavLinks(path) {
   switcher.hidden = !multiple;
   switcher.innerHTML = val(available.map(m => html`<a href="${m.home}" data-module="${m.id}" ${m === mod ? raw('aria-current="true"') : ''}>${m.label}</a>`));
   const nav = $('#module-nav');
-  nav.setAttribute('aria-label', mod?.label || 'Diary');
+  nav.setAttribute('aria-label', mod?.label || tr('Diary'));
   nav.innerHTML = val((mod?.nav || []).map(([id, url, label, icon]) => {
     if (['import', 'devices'].includes(id) && (!ME.authenticated || scoped)) return '';
     const href = url === mod.home ? home : scoped ? uHref(url) : url;
@@ -456,22 +462,27 @@ function updateChrome(path) {
   document.body.classList.toggle('no-read', minimal);
   document.body.classList.toggle('no-search', !canRead || onLogin || !activeModule?.search || path === '/diary');
 
-  const tr = $('#top-right');
+  const right = $('#top-right');
   if (authed) {
     const showLogout = ME.password_set || ME.multi_user;
-    tr.innerHTML = html`${ME.multi_user ? html`<a class="user-pill" href="/" title="Your diary">${ME.username}</a>` : ''}${showLogout ? html`<button class="ghost small" id="logout">Log out</button>` : ''}`.s;
+    right.innerHTML = html`${ME.multi_user ? html`<a class="user-pill" href="/" title="Your diary">${ME.username}</a>` : ''}${showLogout ? html`<button class="ghost small" id="logout">Log out</button>` : ''}`.s;
   } else if (!onLogin) {
-    tr.innerHTML = html`<a class="btn small" href="/login">Log in</a>`.s;
+    right.innerHTML = html`<a class="btn small" href="/login">Log in</a>`.s;
   } else {
-    tr.innerHTML = '';
+    right.innerHTML = '';
   }
   const lo = $('#logout');
   lo && lo.addEventListener('click', async () => {
     await api('/api/logout', { method: 'POST' });
     VIEW_USER = null;
     await refreshMe();
-    navigate(ME.can_read ? '/' : '/login');
+    leaveTo(ME.can_read ? '/' : '/login');
   });
+}
+
+// Accounts can use different languages. The texts are loaded with the page.
+function leaveTo(url) {
+  if (ME.language === uiLang) navigate(url, true); else location.replace(url);
 }
 
 function navigate(url, replace) {
@@ -535,8 +546,8 @@ async function render(keep) {
   }
   if (VIEW_USER && ME && !ME.can_read) {
     $$('.nav a').forEach((a) => a.classList.remove('active'));
-    view.innerHTML = empty('Diary not found', html`This user does not exist or their diary is private.${ME.authenticated ? html`<div style="margin-top:12px"><a class="btn small" href="/">Back to my diary</a></div>` : ''}`).s;
-    document.title = 'Diary not found · musicdiary';
+    view.innerHTML = empty(tr('Diary not found'), html`This user does not exist or their diary is private.${ME.authenticated ? html`<div style="margin-top:12px"><a class="btn small" href="/">Back to my diary</a></div>` : ''}`).s;
+    document.title = tr('Diary not found') + ' · musicdiary';
     return;
   }
   if (!VIEW_USER && path !== '/login' && ME && !ME.can_read) {
@@ -546,8 +557,8 @@ async function render(keep) {
   const route = (owner?.routes || sharedRoutes).find(([re]) => re.test(path));
   if (!route || (VIEW_USER && (route[3] || path === '/login'))) {
     $$('.nav a').forEach((a) => a.classList.remove('active'));
-    view.innerHTML = empty('Page not found', html`<a href="${ME?.authenticated ? '/' : uHref('/')}">Back to overview</a>`).s;
-    document.title = 'Page not found · musicdiary';
+    view.innerHTML = empty(tr('Page not found'), html`<a href="${ME?.authenticated ? '/' : uHref('/')}">Back to overview</a>`).s;
+    document.title = tr('Page not found') + ' · musicdiary';
     return;
   }
   if ((owner?.private || route[3]) && ME && !ME.authenticated) {
@@ -572,7 +583,7 @@ async function render(keep) {
       const own = ME.authenticated && ME.username && ME.username.toLowerCase() === ME.viewing.username.toLowerCase();
       if (!own) {
         target.insertAdjacentHTML('afterbegin', html`<div class="profile-bar">
-          <span>Viewing <b>${ME.viewing.username}</b>'s diary <span class="faint small">· ${plural(ME.viewing.listens, 'scrobble')}</span></span>
+          <span>Diary of <b>${ME.viewing.username}</b> <span class="faint small">· ${plural(ME.viewing.listens, 'scrobble')}</span></span>
           <span class="spacer"></span>
           ${ME.authenticated ? html`<a class="btn small" href="/">Back to my diary</a>` : ''}
         </div>`.s);
@@ -592,7 +603,7 @@ async function render(keep) {
     clearTimeout(loader);
     if (seq !== renderSeq) return;
     if (err.code === 401) return;
-    view.innerHTML = empty(err.code === 404 ? 'Not found' : 'Error', esc(err.message)).s;
+    view.innerHTML = empty(err.code === 404 ? tr('Not found') : tr('Error'), esc(err.message)).s;
     console.error(err);
   }
 }

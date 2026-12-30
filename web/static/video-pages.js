@@ -26,10 +26,10 @@ function watchEntries(data) {
   return html`<section class="section" data-watches="${data.watches.map(w => w.id).join()}">
     <div class="section-head"><h2>${plural(data.watches.length, 'watch', 'watches')}</h2>${data.watches.length > 1 ? selectButton() : ''}</div>
     <div class="title-watches">${data.watches.map(w => html`<div class="diary-row" data-entry="video:${w.id}" data-at="${w.at}">
-      ${entryPick('watch on ' + fmtStamp(w.at))}
+      ${entryPick(tr`watch on ${fmtStamp(w.at)}`)}
       <div class="diary-title"><b>${fmtDay(w.at)}</b>${nowSeconds() - w.at < 7 * 86400 ? html`<div class="muted small">${ago(w.at)}</div>` : ''}</div>
       <time>${fmtClock(w.at)}</time>
-      <div class="acts">${entryTools('watch on ' + fmtStamp(w.at))}</div>
+      <div class="acts">${entryTools(tr`watch on ${fmtStamp(w.at)}`)}</div>
     </div>`)}</div>
   </section>`;
 }
@@ -43,12 +43,12 @@ async function pageVideoTitle(view, q, ref) {
   const item = series ? data.series : data;
   const name = series ? data.series_title : data.entry.title;
   const episode = !series && data.entry.kind === 'episode';
-  const kind = series ? 'TV show' : episode ? 'Episode' : 'Movie';
+  const kind = series ? tr('TV show') : episode ? tr('Episode') : tr('Movie');
   const parent = episode && data.series ? titleURL(ref, true, data.media.episode.season || 0, data.media.episode.number)
     : series ? '/video/shows' : episode ? '/video/history' : '/video/movies';
   view.innerHTML = html`
     <nav class="row title-path"><a href="/video">Movies &amp; TV</a><span>›</span>
-      <a href="${parent}">${episode && data.series ? 'Series & seasons' : series ? 'TV shows' : episode ? 'Watch history' : 'Movies'}</a>
+      <a href="${parent}">${episode && data.series ? tr('Series & seasons') : series ? tr('TV shows') : episode ? tr('Watch history') : tr('Movies')}</a>
     </nav>
     <section class="video-feature title-feature" ${coverStyle(name)}>
       <div class="feature-copy">
@@ -56,11 +56,11 @@ async function pageVideoTitle(view, q, ref) {
         <h1 class="page-title">${name}</h1>
         <div class="episode-name">${series ? '' : data.entry.detail}</div>
         <div class="detail-meta"></div>
-        ${series ? '' : html`<div class="row wrap">${watchButton(data.watches.length ? 'Log rewatch' : 'Mark watched', 'data-finish')}${data.progress != null ? html`<span>${Math.round(data.progress)}% complete</span>` : ''}</div>`}
+        ${series ? '' : html`<div class="row wrap">${watchButton(data.watches.length ? tr('Log rewatch') : tr('Mark watched'), 'data-finish')}${data.progress != null ? html`<span>${Math.round(data.progress)}% complete</span>` : ''}</div>`}
       </div>
     </section>
     ${listButtons(item, series, data.tracking)}
-    <div class="guide-notice muted small" role="status">${ME.tmdb_configured ? 'Loading TMDB details…' : ''}</div>
+    <div class="guide-notice muted small" role="status">${ME.tmdb_configured ? tr('Loading TMDB details…') : ''}</div>
     ${series ? html`<div class="series-guide"></div>` : watchEntries(data)}
     ${ME.tmdb_configured ? videoCredits() : ''}`.s;
 
@@ -71,7 +71,7 @@ async function pageVideoTitle(view, q, ref) {
     try {
       const result = await api('/api/video/' + path, { method, body });
       if (!view.isConnected) return;
-      toast(result?.episodes != null ? plural(result.episodes, 'episode') + ' logged' : 'Saved');
+      toast(result?.episodes != null ? tr`${plural(result.episodes, 'episode')} logged` : tr('Saved'));
       if (path.startsWith('finish/') && result?.history_id) destination = titleURL('history/' + result.history_id);
       if (series && ref.startsWith('progress/') && result?.history_id) {
         destination = titleURL('history/' + result.history_id, true, q.get('season'), q.get('episode'));
@@ -94,7 +94,7 @@ async function pageVideoTitle(view, q, ref) {
     const path = 'finish/' + ref + '?link=1';
     if (!b.hasAttribute('data-dated')) return save(path, 'POST');
     openDateDialog({
-      title: data.watches.length ? 'Log rewatch' : 'Mark watched', action: 'Add watch', items: [{}], lookup: () => released,
+      title: data.watches.length ? tr('Log rewatch') : tr('Mark watched'), action: tr('Add watch'), items: [{}], lookup: () => released,
       save: ([{ at }]) => send(path, 'POST', { watched_at: new Date(at * 1000).toISOString() }),
     });
   };
@@ -132,7 +132,7 @@ async function pageVideoTitle(view, q, ref) {
   const notice = $('.guide-notice', view);
   function show(result) {
     const d = episode ? result : result?.guide;
-    notice.textContent = result?.stale ? 'Showing saved dates because TMDB could not be refreshed.' : '';
+    notice.textContent = result?.stale ? tr('Showing saved dates because TMDB could not be refreshed.') : '';
     if (!d) return;
     shownGuide = { url, result };
     const release = episode ? d.aired : d.release;
@@ -143,7 +143,7 @@ async function pageVideoTitle(view, q, ref) {
     if (d.image) hero.insertAdjacentHTML('beforeend', html`<img class="feature-poster" src="${d.image}" alt="">`.s);
     $('h1', hero).textContent = tmdbLabel(name, d);
     if (d.episode) $('.episode-name', hero).textContent = d.episode;
-    $('.detail-meta', hero).innerHTML = html`<p>${[...(d.genres || []), d.runtime && d.runtime + ' min', release && releaseDay(release), !episode && d.status].filter(Boolean).join(' · ')}</p>
+    $('.detail-meta', hero).innerHTML = html`<p>${[...(d.genres || []), d.runtime && d.runtime + ' min', release && releaseDay(release), !episode && d.status && tr(d.status)].filter(Boolean).join(' · ')}</p>
       <p>${d.overview}</p>
       <a href="https://www.themoviedb.org/${d.kind}/${d.id}" target="_blank" rel="noopener">View on TMDB ↗</a>`.s;
   }
@@ -155,7 +155,7 @@ async function pageVideoTitle(view, q, ref) {
       if (view.isConnected && !controller.signal.aborted) show(result);
     }).catch(err => {
       if (!controller.signal.aborted) {
-        notice.textContent = err.message + ' · Showing local records.';
+        notice.textContent = err.message + ' · ' + tr('Showing local records.');
         if (series) draw(null);
       }
     });
@@ -165,7 +165,7 @@ async function pageVideoTitle(view, q, ref) {
 function drawEpisodes(box, ref, data, remote, send, stale, loading, shown) {
   const groups = new Map();
   const season = n => {
-    if (!groups.has(n)) groups.set(n, { n, name: n ? 'Season ' + n : 'Specials', episodes: new Map() });
+    if (!groups.has(n)) groups.set(n, { n, name: n ? tr`Season ${n}` : tr('Specials'), episodes: new Map() });
     return groups.get(n);
   };
   for (const s of remote?.seasons || []) {
@@ -187,7 +187,7 @@ function drawEpisodes(box, ref, data, remote, send, stale, loading, shown) {
   }
   const seasons = [...groups.values()].sort((a,b) => (a.n || Infinity) - (b.n || Infinity));
   if (!seasons.length) {
-    box.innerHTML = empty('No episodes yet', 'Log an episode or connect TMDB for a season guide.').s;
+    box.innerHTML = empty(tr('No episodes yet'), tr('Log an episode or connect TMDB for a season guide.')).s;
     return;
   }
   for (const s of seasons) s.rows = [...s.episodes.values()].sort((a,b) => a.number-b.number);
@@ -202,16 +202,16 @@ function drawEpisodes(box, ref, data, remote, send, stale, loading, shown) {
   const dates = episodes => episodes.map(ep => ({ ep, ref: ep.plays && 'video:' + ep.watches[0].id, at: ep.watches?.[0]?.at, release: ep.date, runtime: ep.runtime }));
   const log = items => send('history?unwatched=1', 'POST', items.map(({ ep, at }) => ({ ...ep.media, watched_at: new Date(at * 1000).toISOString() })));
   const mark = episodes => openDateDialog({
-    title: 'Mark ' + plural(episodes.length, 'episode') + ' watched', action: 'Mark watched', items: dates(episodes), save: log,
+    title: tr`Mark ${plural(episodes.length, 'episode')} watched`, action: tr('Mark watched'), items: dates(episodes), save: log,
   });
   // Rewatches keep their dates. Only the latest watch of each episode moves.
   const redate = episodes => openDateDialog({
-    title: 'Change date of ' + plural(episodes.length, 'episode'), action: 'Save', editing: true, items: dates(episodes),
-    save: async items => { await moveEntries(items); toast(plural(items.length, 'episode') + ' changed'); refresh(); },
+    title: tr`Change date of ${plural(episodes.length, 'episode')}`, action: tr('Save'), editing: true, items: dates(episodes),
+    save: async items => { await moveEntries(items); toast(tr`${plural(items.length, 'episode')} changed`); refresh(); },
   });
   const unwatch = episodes => {
     const watches = episodes.flatMap(ep => ep.watches.map(w => ({ ref: 'video:' + w.id, at: w.at })));
-    deleteEntries(watches, `Mark ${plural(episodes.length, 'episode')} as unwatched? This deletes ${plural(watches.length, 'watch', 'watches')}.`);
+    deleteEntries(watches, tr`Mark ${plural(episodes.length, 'episode')} as unwatched? This deletes ${plural(watches.length, 'watch', 'watches')}.`);
   };
   box.innerHTML = html`<section class="section" data-watches="${seen.flatMap(ep => ep.watches.map(w => w.id)).join()}">
     <div class="section-head"><h2>Episode progress</h2>
@@ -219,7 +219,7 @@ function drawEpisodes(box, ref, data, remote, send, stale, loading, shown) {
     <div class="progress"><i style="width:${100 * watched / (aired.length || 1)}%"></i></div>
     <div class="row wrap episode-jumps">
       ${next ? html`<a href="${link(next)}">First unwatched · ${epLabel(next.season,next.number)} ${next.name}</a>`
-        : remote && !stale && aired.length ? 'Caught up on aired episodes' : ''}
+        : remote && !stale && aired.length ? tr('Caught up on aired episodes') : ''}
       ${future ? html`<a href="${link(future)}">Next air date · ${releaseDay(future.date)}</a>` : ''}
     </div>
     ${loading ? '' : html`<div class="row wrap show-actions">
@@ -261,11 +261,11 @@ function drawEpisodes(box, ref, data, remote, send, stale, loading, shown) {
       ${selected.rows.map(ep => html`<div class="guide-row ${Number(q.get('episode')) === ep.number ? 'selected' : ''}" data-number="${ep.number}">
         ${ep.plays || ep.aired ? entryPick(epLabel(ep.season, ep.number)) : ''}
         <span class="muted">${epLabel(ep.season,ep.number)}</span>
-        <div>${ep.ref ? html`<a href="${titleURL(ep.ref)}"><b>${ep.name || 'Episode ' + ep.number}</b></a>` : html`<b>${ep.name || 'Episode ' + ep.number}</b>`}
-          <div class="muted small">${[ep.date ? releaseDay(ep.date) : ep.aired ? '' : 'Air date unknown', ep.runtime && ep.runtime + ' min'].filter(Boolean).join(' · ')}</div></div>
-        ${ep.plays ? html`<span class="row seen-on"><a href="${titleURL(ep.ref)}" class="seen">✓ ${ep.plays > 1 ? plural(ep.plays,'play') : 'Watched'}<small title="${fmtStamp(ep.watches[0].at)}">${fmtDate(ep.watches[0].at)}</small></a>
+        <div>${ep.ref ? html`<a href="${titleURL(ep.ref)}"><b>${ep.name || tr`Episode ${ep.number}`}</b></a>` : html`<b>${ep.name || tr`Episode ${ep.number}`}</b>`}
+          <div class="muted small">${[ep.date ? releaseDay(ep.date) : ep.aired ? '' : tr('Air date unknown'), ep.runtime && ep.runtime + ' min'].filter(Boolean).join(' · ')}</div></div>
+        ${ep.plays ? html`<span class="row seen-on"><a href="${titleURL(ep.ref)}" class="seen">✓ ${ep.plays > 1 ? plural(ep.plays,'play') : tr('Watched')}<small title="${fmtStamp(ep.watches[0].at)}">${fmtDate(ep.watches[0].at)}</small></a>
             <button class="icon-btn" data-redate title="Change date" aria-label="Change date of ${epLabel(ep.season, ep.number)}">${raw(icons.pencil)}</button></span>`
-          : ep.aired ? watchButton('Mark watched', 'data-episode', true) : html`<span class="muted">${ep.date ? 'Upcoming' : 'Undated'}</span>`}
+          : ep.aired ? watchButton(tr('Mark watched'), 'data-episode', true) : html`<span class="muted">${ep.date ? tr('Upcoming') : tr('Undated')}</span>`}
       </div>`)}
       `.s;
     if (inPlace && q.has('episode')) $('.selected', panel)?.scrollIntoView({block:'center'});
@@ -283,9 +283,9 @@ function drawEpisodes(box, ref, data, remote, send, stale, loading, shown) {
     for (const b of $$('[data-season]', panel)) b.onclick = () => b.dataset.season === 'mark' ? mark(pending) : redate(done);
     const seenRow = row => episodeOf(row).plays;
     bindSelect(panel, panel, [
-      ['Mark watched', rows => mark(rows.map(episodeOf)), 'primary', row => !seenRow(row)],
-      ['Change date', rows => redate(rows.map(episodeOf)), 'btn', seenRow],
-      ['Mark unwatched', rows => unwatch(rows.map(episodeOf)), 'danger', seenRow],
+      [tr('Mark watched'), rows => mark(rows.map(episodeOf)), 'primary', row => !seenRow(row)],
+      [tr('Change date'), rows => redate(rows.map(episodeOf)), 'btn', seenRow],
+      [tr('Mark unwatched'), rows => unwatch(rows.map(episodeOf)), 'danger', seenRow],
     ]);
   };
 }
@@ -321,10 +321,10 @@ async function pageVideoCalendar(view, q) {
     </div>
     <div class="calendar-notice muted small" role="status">
       ${!ME.tmdb_configured ? html`<a href="/settings/video?module=video">Connect TMDB in Settings</a> for release dates and season guides.`
-        : data.pending.length ? 'Refresh dates to look up ' + plural(data.pending.length,'title') + ' on TMDB. Saved dates stay available between refreshes.'
-        : data.tracked ? 'Release dates up to date for ' + plural(data.tracked, 'title') + '.' : 'Add a movie or series to your watchlist to start tracking dates.'}
+        : data.pending.length ? tr`Refresh dates to look up ${plural(data.pending.length, 'title')} on TMDB. Saved dates stay available between refreshes.`
+        : data.tracked ? tr`Release dates up to date for ${plural(data.tracked, 'title')}.` : tr('Add a movie or series to your watchlist to start tracking dates.')}
     </div>
-    ${ME.tmdb_configured ? html`<a class="small" href="/settings/video?module=video">${prefs.auto_calendar ? 'Automatic refresh is on' : 'Set up automatic refresh'}</a>` : ''}
+    ${ME.tmdb_configured ? html`<a class="small" href="/settings/video?module=video">${prefs.auto_calendar ? tr('Automatic refresh is on') : tr('Set up automatic refresh')}</a>` : ''}
     <div class="row wrap calendar-nav"><h2>${monthFmt.format(pivot(0))}</h2><span class="muted small">${plural(data.events.length,'release')}</span><span class="spacer"></span>
       <a class="btn small" href="/video/calendar">Today</a>
       <a class="icon-btn" href="${url(-1)}" aria-label="Previous month">${raw(icons.left)}</a>
@@ -339,12 +339,12 @@ async function pageVideoCalendar(view, q) {
           <time datetime="${date}"><span>${i+1}</span> ${WD[(start+i)%7]}</time>
           ${entries.map(e => html`<a class="release-event ${e.kind}" href="${eventURL(e)}">
             ${e.image ? html`<img loading="lazy" src="${e.image}" alt="">` : ''}
-            <div><small>${e.kind === 'show' ? epLabel(e.season,e.number) : 'Movie'}${e.watched ? ' ✓' : ''}</small>
+            <div><small>${e.kind === 'show' ? epLabel(e.season,e.number) : tr('Movie')}${e.watched ? ' ✓' : ''}</small>
               <b>${e.title}</b><span>${e.name}</span></div></a>`)}
         </section>`;
       })}
     </div>
-    ${data.events.length ? '' : empty('No saved releases for this month')}
+    ${data.events.length ? '' : empty(tr('No saved releases for this month'))}
     ${ME.tmdb_configured ? videoCredits() : ''}`.s;
   const button = $('[data-sync]', view);
   if (!button) return;
@@ -353,11 +353,11 @@ async function pageVideoCalendar(view, q) {
   let leaving = false;
   view._afterAttach = () => { currentCleanup = () => { leaving = true; controller.abort(); }; };
   button.onclick = async () => {
-    button.textContent = 'Stop refresh';
+    button.textContent = tr('Stop refresh');
     button.onclick = () => controller.abort();
     const queue = [...data.pending];
     let done = 0, failed = 0, problem = '';
-    const progress = () => { notice.textContent = 'Checking TMDB · ' + done + ' of ' + data.pending.length; };
+    const progress = () => { notice.textContent = tr`Checking TMDB · ${done} of ${data.pending.length}`; };
     progress();
     const worker = async () => {
       while (queue.length && !controller.signal.aborted && !problem) {
@@ -375,8 +375,8 @@ async function pageVideoCalendar(view, q) {
     };
     await Promise.all([worker(), worker()]);
     if (leaving || !view.isConnected) return;
-    if (failed || controller.signal.aborted) toast(problem || (done - failed) + ' titles updated · ' + (data.pending.length - done + failed) + ' remaining', !!failed);
-    else toast('Release dates updated');
+    if (failed || controller.signal.aborted) toast(problem || tr`${done - failed} titles updated · ${data.pending.length - done + failed} remaining`, !!failed);
+    else toast(tr('Release dates updated'));
     render();
   };
 }

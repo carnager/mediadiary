@@ -17,8 +17,8 @@ function runtimeNote(refs, untimed) {
   return html`<div class="runtime-note muted small" role="status">
     ${!ME.tmdb_configured ? html`<a href="/settings/video?module=video">Connect TMDB</a> for watch time, genres and posters.`
       : count > autoLookups ? html`Running times are missing for ${plural(count, 'title')}. <button class="ghost small" data-lookup>Look them up</button>`
-      : count ? 'Looking up running times…'
-      : untimed ? `Watch time leaves out ${plural(untimed, 'play')} with an unknown running time.` : ''}
+      : count ? tr('Looking up running times…')
+      : untimed ? tr`Watch time leaves out ${plural(untimed, 'play')} with an unknown running time.` : ''}
   </div>`;
 }
 
@@ -28,7 +28,7 @@ function bindRuntimes(view, refs) {
   const note = $('.runtime-note', view), total = queue.length;
   const controller = new AbortController();
   let done = 0, found = 0, problem = '';
-  const progress = () => { note.textContent = `Looking up running times · ${done} of ${total}`; };
+  const progress = () => { note.textContent = tr`Looking up running times · ${done} of ${total}`; };
   async function worker() {
     while (queue.length && !controller.signal.aborted && !problem) {
       const ref = queue.shift();
@@ -109,7 +109,7 @@ async function pageVideoReports(view, q, path) {
   const banner = [...series, ...movies].find(t => t.image);
   const mostGenre = genres[0]?.plays || 1;
   const chips = c.plays ? [
-    html`<b>${habits.day_part}</b> ${pct(habits.day_part_share)}`,
+    html`<b>${tr(habits.day_part)}</b> ${pct(habits.day_part_share)}`,
     habits.weekend_share > 0 && html`Weekend <b>${pct(habits.weekend_share)}</b>`,
     c.rewatches > 0 && html`Rewatches <b>${fmt(c.rewatches)}</b>`,
     html`Streak <b>${plural(rep.longest_streak, 'day')}</b>`,
@@ -118,7 +118,7 @@ async function pageVideoReports(view, q, path) {
   ].filter(Boolean) : [];
 
   view.innerHTML = html`<div class="video-report">
-    ${reportHead(r, date, href, 'Weekly, monthly & yearly viewing recaps')}
+    ${reportHead(r, date, href, tr('Weekly, monthly & yearly viewing recaps'))}
     <div class="rep-hero">
       ${banner ? html`<div class="bg" style="background-image:url('${banner.image}')"></div>` : ''}
       <div class="in">
@@ -131,22 +131,22 @@ async function pageVideoReports(view, q, path) {
       </div>
     </div>
     <div class="stats">
-      ${statCard('Watch time', watchTime(c), c.seconds, timed ? p.seconds : undefined, 'accent', watchTimeText(p))}
-      ${compare('Movies', 'movies')}${compare('Episodes', 'episodes')}${compare('Series', 'series')}
-      ${compare('New titles', 'new', 'new')}${compare('Active days', 'days')}
+      ${statCard(tr('Watch time'), watchTime(c), c.seconds, timed ? p.seconds : undefined, 'accent', watchTimeText(p))}
+      ${compare(tr('Movies'), 'movies')}${compare(tr('Episodes'), 'episodes')}${compare(tr('Series'), 'series')}
+      ${compare(tr('New titles'), 'new', 'new')}${compare(tr('Active days'), 'days')}
     </div>
     ${runtimeNote(rep.pending, c.untimed)}
-    ${!c.plays ? html`<div class="card section">${empty('No watches in this period', 'Try stepping to an earlier week, month, or year.')}</div>` : html`
+    ${!c.plays ? html`<div class="card section">${empty(tr('No watches in this period'), tr('Try stepping to an earlier week, month, or year.'))}</div>` : html`
       <section class="section"><div class="hl-grid">
-        ${series[0] ? rankCard('#1 Series', series[0], rankPlays(series[0]) + (series[0].seconds ? ' · ' + fmtDurText(series[0].seconds) : '')) : ''}
-        ${movies[0] ? rankCard(movies[0].count > 1 ? '#1 Movie' : movies[0].rating ? 'Top rated movie' : 'Latest movie', movies[0], movies[0].count > 1 || !movies[0].rating ? rankPlays(movies[0]) : `★ ${movies[0].rating}/10`) : ''}
-        ${binge ? rankCard('Biggest binge', binge.top, `${plural(binge.plays, 'episode')} on ${new Date(binge.date + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`) : ''}
-        ${favourite ? rankCard('Top discovery', favourite, html`<span class="tag new">new</span> ${rankPlays(favourite)}`) : ''}
+        ${series[0] ? rankCard(tr('#1 Series'), series[0], rankPlays(series[0]) + (series[0].seconds ? ' · ' + fmtDurText(series[0].seconds) : '')) : ''}
+        ${movies[0] ? rankCard(movies[0].count > 1 ? tr('#1 Movie') : movies[0].rating ? tr('Top rated movie') : tr('Latest movie'), movies[0], movies[0].count > 1 || !movies[0].rating ? rankPlays(movies[0]) : `★ ${movies[0].rating}/10`) : ''}
+        ${binge ? rankCard(tr('Biggest binge'), binge.top, tr`${plural(binge.plays, 'episode')} on ${new Date(binge.date + 'T12:00').toLocaleDateString(locale, { day: 'numeric', month: 'short' })}`) : ''}
+        ${favourite ? rankCard(tr('Top discovery'), favourite, html`<span class="tag new">new</span> ${rankPlays(favourite)}`) : ''}
       </div></section>
 
       <div class="grid-2 section">
         <section class="card">
-          <div class="section-head"><h2>Activity</h2><span class="faint small">${rep.per_day.toFixed(1)} per day avg</span></div>
+          <div class="section-head"><h2>Activity</h2><span class="faint small">${dec(rep.per_day)} per day avg</span></div>
           ${activityChart(rep.buckets, r.bucket, 175)}
         </section>
         <section class="card">
@@ -168,21 +168,21 @@ async function pageVideoReports(view, q, path) {
 
       <div class="grid-2 section">
         <section class="card"><div class="section-head"><h2>Most watched series</h2></div>
-          ${series.length ? seriesRanks(series) : empty('No episodes this period')}</section>
+          ${series.length ? seriesRanks(series) : empty(tr('No episodes this period'))}</section>
         <section class="card"><div class="section-head"><h2>Genres &amp; eras</h2></div>
           ${genres.length ? genres.map(g => html`<div class="bar-row"><div class="top-line"><span class="name">${g.name}</span><span class="meta">${plural(g.plays, 'play')}${g.seconds ? ' · ' + fmtDurText(g.seconds) : ''}</span></div>
-            <div class="bar"><i style="width:${(100 * g.plays / mostGenre).toFixed(1)}%"></i></div></div>`) : empty('No genre data yet')}
+            <div class="bar"><i style="width:${(100 * g.plays / mostGenre).toFixed(1)}%"></i></div></div>`) : empty(tr('No genre data yet'))}
           ${release ? html`<div class="facts" style="margin-top:14px">
-            ${[['Oldest title', release.oldest], ['Newest title', release.newest]].map(([label, t]) => html`<div class="fact"><div class="k">${label}</div>
+            ${[[tr('Oldest title'), release.oldest], [tr('Newest title'), release.newest]].map(([label, t]) => html`<div class="fact"><div class="k">${label}</div>
               <div class="v" style="font-size:13.5px"><a href="${rankURL(t)}">${t.name}</a></div></div>`)}</div>` : ''}
         </section>
       </div>
 
       ${movies.length ? html`<section class="section">
         <div class="section-head"><h2>Movies</h2><a class="more" href="/video/history?kind=movie&period=${r.period}&date=${r.anchor}">All ${fmt(c.movies)}</a></div>
-        <div class="poster-grid">${movies.map(m => rankTile(m, rankPlays(m) + (m.new ? '' : ' · seen before')))}</div></section>` : ''}
+        <div class="poster-grid">${movies.map(m => rankTile(m, rankPlays(m) + (m.new ? '' : ' · ' + tr('seen before'))))}</div></section>` : ''}
       ${newest.length ? html`<section class="section">
-        <div class="section-head"><h2>New this ${r.period}</h2><span class="faint small">${plural(c.new, 'title')} started</span></div>
+        <div class="section-head"><h2>${tr('New this ' + r.period)}</h2><span class="faint small">${plural(c.new, 'title')} started</span></div>
         <div class="poster-grid">${newest.map(t => rankTile(t, rankPlays(t)))}</div></section>` : ''}
       ${rep.milestones.length ? html`<section class="section">
         <div class="section-head"><h2>Milestones reached</h2></div>
@@ -205,16 +205,16 @@ function openVideoReportCard(rep) {
   const tiles = [...mixed.filter(t => t.image), ...mixed.filter(t => !t.image)].slice(0, 6);
   return openReportCard(rep.range, {
     file: 'musicdiary-video-report', accent: ['#087c70', '#44c7b1'],
-    stats: [['Watch time', watchTimeText(c)], ['Movies', fmt(c.movies)], ['Episodes', fmt(c.episodes)], ['Active days', fmt(c.days)]],
-    heading: series.length ? 'Top series' : 'Top movies',
+    stats: [[tr('Watch time'), watchTimeText(c)], [tr('Movies'), fmt(c.movies)], [tr('Episodes'), fmt(c.episodes)], [tr('Active days'), fmt(c.days)]],
+    heading: series.length ? tr('Top series') : tr('Top movies'),
     list: listed.map(t => ({ name: t.name, count: t.count, note: rankPlays(t) })),
     grid: { columns: 3, width: 130, height: 213 },
     tiles: Array.from({ length: 6 }, (_, i) => tiles[i] ? { src: tiles[i].image, name: tiles[i].image ? '' : tiles[i].name } : {}),
     facts: [
-      genres[0] && 'Top genre: ' + genres[0].name,
-      habits.day_part + ' (' + pct(habits.day_part_share) + ')',
-      rep.binge && 'Biggest binge: ' + plural(rep.binge.plays, 'episode'),
-      'Longest streak: ' + plural(rep.longest_streak, 'day'),
+      genres[0] && tr`Top genre: ${genres[0].name}`,
+      tr(habits.day_part) + ' (' + pct(habits.day_part_share) + ')',
+      rep.binge && tr`Biggest binge: ${plural(rep.binge.plays, 'episode')}`,
+      tr`Longest streak: ${plural(rep.longest_streak, 'day')}`,
     ],
   });
 }
@@ -222,34 +222,34 @@ function openVideoReportCard(rep) {
 async function pageVideoBadges(view, q) {
   const { video_public } = await api('/api/settings');
   badgeBuilder(view, q, {
-    user: ME.username, path: '/video', name: 'Movies & TV diary', file: 'musicdiary-video', items: 'posters',
+    user: ME.username, path: '/video', name: tr('Movies & TV diary'), file: 'musicdiary-video', items: 'posters',
     isPublic: video_public === '1', accent: '#44c7b1',
-    privateText: 'Badges use your public Movies & TV profile. It shows watched titles, dates and totals. Lists, ratings and resume points stay private.',
-    publishLabel: 'Share my Movies & TV history', publish: { video_public: '1' },
-    reports: ['/video/reports', 'Viewing reports'],
+    privateText: tr('Badges use your public Movies & TV profile. It shows watched titles, dates and totals. Lists, ratings and resume points stay private.'),
+    publishLabel: tr('Share my Movies & TV history'), publish: { video_public: '1' },
+    reports: ['/video/reports', tr('Viewing reports')],
     kinds: [
-      ['now-watching', 'Now watching'],
-      ['recent', 'Recently watched'],
-      ['top', 'Top charts'],
-      ['stats', 'Stats card'],
-      ['pill', 'Micro pill'],
-      ['collage', 'Poster collage'],
+      ['now-watching', tr('Now watching')],
+      ['recent', tr('Recently watched')],
+      ['top', tr('Top charts')],
+      ['stats', tr('Stats card')],
+      ['pill', tr('Micro pill')],
+      ['collage', tr('Poster collage')],
     ],
     types: {
-      top: [['shows', 'Top series'], ['movies', 'Top movies']],
-      collage: [['all', 'Series & movies'], ['shows', 'Series'], ['movies', 'Movies']],
+      top: [['shows', tr('Top series')], ['movies', tr('Top movies')]],
+      collage: [['all', tr('Series & movies')], ['shows', tr('Series')], ['movies', tr('Movies')]],
     },
-    modes: [['now', 'Now watching / Last watched'], ['time', 'Watch time'], ['movies', 'Movies watched'], ['episodes', 'Episodes watched'], ['top-series', 'Top series']],
+    modes: [['now', tr('Now watching / Last watched')], ['time', tr('Watch time')], ['movies', tr('Movies watched')], ['episodes', tr('Episodes watched')], ['top-series', tr('Top series')]],
     defaultPeriod: () => 'all',
     period: st => ['top', 'collage'].includes(st.kind) ? '30d' : 'all',
-    titles: false, titlesLabel: 'Show titles',
+    titles: false, titlesLabel: tr('Show titles'),
     presets: [
-      ['Now watching card', 'Live title or last watch', { kind: 'now-watching' }],
-      ['Recently watched', 'Last 5 watches', { kind: 'recent' }],
-      ['Top series (year)', 'Chart bars for this year', { kind: 'top', period: 'year' }],
-      ['All-time stats', 'Profile summary card', { kind: 'stats' }],
-      ['Watch time pill', 'Compact README badge', { kind: 'pill', mode: 'time' }],
-      ['5×1 poster strip', 'Forum banner (PNG)', { kind: 'collage', ext: 'png', grid: '5x1', period: 'all' }],
+      [tr('Now watching card'), tr('Live title or last watch'), { kind: 'now-watching' }],
+      [tr('Recently watched'), tr('Last 5 watches'), { kind: 'recent' }],
+      [tr('Top series (year)'), tr('Chart bars for this year'), { kind: 'top', period: 'year' }],
+      [tr('All-time stats'), tr('Profile summary card'), { kind: 'stats' }],
+      [tr('Watch time pill'), tr('Compact README badge'), { kind: 'pill', mode: 'time' }],
+      [tr('5×1 poster strip'), tr('Forum banner (PNG)'), { kind: 'collage', ext: 'png', grid: '5x1', period: 'all' }],
     ],
   });
 }

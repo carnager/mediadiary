@@ -19,7 +19,8 @@ page is showing, as CSV or JSON. The **All entries** view of the
 - **Log album** on an album page adds a listen for each track, one after
   another. The track list comes from MusicBrainz unless fetching metadata is
   switched off.
-- **TV progress** can log the next episode of each show.
+- **TV progress** can log the next episode of each show. Click **Unfinished** or
+  **Caught up** to see only those.
 - The calendar next to **Mark watched** logs a watch on another date. With
   TMDB connected it offers the release day.
 - On a series page you can mark all aired episodes, a season or a selection as
@@ -56,6 +57,15 @@ once you have both listens and watches. With only one module enabled the
 switcher is hidden too. Use `-modules video` to run only Movies & TV. Disabling a
 module preserves its data and the user's preference. Deleting a user removes
 their data across all modules.
+
+**Settings → General → Diaries** switches off modules for one account only.
+Admins can do that for others under **Users**. Entries are kept and connected
+players still add to them, but the diary is no longer shared.
+
+## Language
+
+The interface comes in English and German. It follows the browser unless you
+choose one under **Settings → General**.
 
 ## Share your diary
 

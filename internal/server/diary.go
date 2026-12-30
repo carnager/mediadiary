@@ -83,7 +83,9 @@ func (s *Server) musicFeed(ctx context.Context, q diary.Query) ([]diary.Event, m
 func (s *Server) handleDiary(w http.ResponseWriter, r *http.Request) {
 	params := r.URL.Query()
 	only := params.Get("module")
-	if only != "" && !s.Enabled(only) {
+	uid := actorFrom(r).ID
+	modules := s.userModules(uid)
+	if only != "" && !slices.Contains(modules, only) {
 		apiError(w, 404, "unknown module")
 		return
 	}
@@ -101,7 +103,7 @@ func (s *Server) handleDiary(w http.ResponseWriter, r *http.Request) {
 		apiError(w, 400, "invalid limit")
 		return
 	}
-	q := diary.Query{UserID: actorFrom(r).ID, From: rg.From, To: rg.To, Limit: limit + 1, Search: params.Get("q"), Kind: params.Get("kind")}
+	q := diary.Query{UserID: uid, From: rg.From, To: rg.To, Limit: limit + 1, Search: params.Get("q"), Kind: params.Get("kind")}
 	switch params.Get("order") {
 	case "", "desc":
 	case "asc":
@@ -128,7 +130,7 @@ func (s *Server) handleDiary(w http.ResponseWriter, r *http.Request) {
 	}
 	events := []diary.Event{}
 	totals := map[string]int64{}
-	for name, feed := range s.feeds {
+	for _, name := range modules {
 		if only != "" && name != only {
 			continue
 		}
@@ -144,7 +146,7 @@ func (s *Server) handleDiary(w http.ResponseWriter, r *http.Request) {
 				sub.Before++
 			}
 		}
-		entries, counts, err := feed(r.Context(), sub)
+		entries, counts, err := s.feeds[name](r.Context(), sub)
 		if err != nil {
 			serverError(w, err)
 			return
@@ -171,11 +173,12 @@ func (s *Server) handleDiary(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) homeModule(uid int64) string {
-	if len(s.modules) == 1 {
-		return s.modules[0]
-	}
-	if name := s.st.UserHome(uid); s.Enabled(name) {
+	modules := s.userModules(uid)
+	if name := s.st.UserHome(uid); slices.Contains(modules, name) {
 		return name
 	}
-	return "music"
+	if slices.Contains(modules, "music") {
+		return "music"
+	}
+	return modules[0]
 }

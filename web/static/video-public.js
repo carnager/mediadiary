@@ -6,7 +6,7 @@ const publicVideoModule = {
   label: videoModule.label,
   home: '/video',
   nav: videoModule.nav.filter(([id]) => ['video', 'movies', 'shows'].includes(id))
-    .map(item => item[0] === 'video' ? ['video', '/video', 'Watch history', item[3]] : item),
+    .map(item => item[0] === 'video' ? ['video', '/video', tr('Watch history'), item[3]] : item),
   routes: [
     [/^\/video$/, 'video', (v, q) => pagePublicVideo(v, q, 'history')],
     [/^\/video\/movies$/, 'movies', (v, q) => pagePublicVideo(v, q, 'movies')],
@@ -27,7 +27,7 @@ async function pagePublicVideo(view, q, tab) {
     if (start) next.set('offset', start); else next.delete('offset');
     return location.pathname + (next.size ? '?' + next : '');
   };
-  const heading = history ? 'Watch history' : tab === 'movies' ? 'Movies' : 'TV shows';
+  const heading = history ? tr('Watch history') : tab === 'movies' ? tr('Movies') : tr('TV shows');
   const caption = e => history ? videoLabel(e) : plural(e.plays, e.kind === 'show' ? 'episode play' : 'play');
   const cover = e => html`<span class="cover" ${coverStyle(e.title)} aria-hidden="true">
     <span class="cover-name">${e.title}</span>
@@ -42,7 +42,7 @@ async function pagePublicVideo(view, q, tab) {
     ${history ? html`<time class="list-date small muted" datetime="${e.date}">${releaseDay(e.date)}</time>` : ''}
   </a>`;
   const filters = history ? videoFilter(q, 'history') : html`<form class="video-filter row wrap" role="search">
-    <input type="search" name="q" placeholder="Search ${heading.toLowerCase()}…" aria-label="Search titles" maxlength="160" value="${q.get('q')}">
+    <input type="search" name="q" placeholder="${tab === 'movies' ? tr('Search movies…') : tr('Search TV shows…')}" aria-label="Search titles" maxlength="160" value="${q.get('q')}">
     <button class="btn">Search</button>
     ${q.get('q') ? html`<button type="reset" class="ghost">Clear</button>` : ''}
   </form>`;
@@ -53,15 +53,15 @@ async function pagePublicVideo(view, q, tab) {
     </div>
     <div id="np-slot"></div>
     <div class="stats cols-4">
-      ${statCard('Movies', fmt(data.movies))}${statCard('TV shows', fmt(data.shows))}
-      ${statCard('Episodes', fmt(data.episodes))}${statCard('Total plays', fmt(data.watches))}
+      ${statCard(tr('Movies'), fmt(data.movies))}${statCard(tr('TV shows'), fmt(data.shows))}
+      ${statCard(tr('Episodes'), fmt(data.episodes))}${statCard(tr('Total plays'), fmt(data.watches))}
     </div>
     <section class="section">
       ${data.title ? html`<a class="small" href="${uHref('/video')}">← All watches</a>
         <div class="public-title">${data.entries.length ? cover(data.entries[0]) : ''}
           <div><h2>${data.title}</h2><span class="muted small">${plural(data.total, 'play')}</span></div>
         </div>` : html`<div class="section-head"><h2>${heading}</h2><span class="muted small">Most recent first</span></div>${filters}`}
-      ${!data.entries.length ? empty(data.watches ? 'No matching watches' : 'No watches yet') :
+      ${!data.entries.length ? empty(data.watches ? tr('No matching watches') : tr('No watches yet')) :
         data.title ? data.entries.map(e => html`<div class="public-watch"><span>${videoLabel(e)}</span>
           <time class="muted small" datetime="${e.date}">${releaseDay(e.date)}</time></div>`) :
         html`<div class="poster-grid ${history ? 'compact' : ''}">${data.entries.map(tile)}</div>`}

@@ -284,7 +284,20 @@ func (s *Server) serveStatic(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
 	doc := strings.ReplaceAll(string(b), "{{VERSION}}", s.assetVersion())
 	doc = strings.ReplaceAll(doc, "{{BODY_CLASS}}", s.initialBodyClass(r))
+	lang, texts := s.pageLanguage(r), ""
+	if lang != "en" {
+		texts = `<script src="/` + lang + `.js?v=` + s.assetVersion() + `"></script>`
+	}
+	doc = strings.NewReplacer("{{LANG}}", lang, "{{TEXTS}}", texts).Replace(doc)
 	w.Write([]byte(doc))
+}
+
+func (s *Server) pageLanguage(r *http.Request) string {
+	if s.st == nil {
+		return "en"
+	}
+	actor, _ := s.resolveActor(r)
+	return s.uiLanguage(r, actor)
 }
 
 func (s *Server) initialBodyClass(r *http.Request) string {
@@ -334,7 +347,7 @@ func (s *Server) initialBodyClass(r *http.Request) string {
 func (s *Server) assetVersion() string {
 	s.assetOnce.Do(func() {
 		h := fnv.New64a()
-		for _, f := range []string{"app.js", "theme.js", "style.css", "entries.js", "diary.js", "reports.js", "music.js", "video.js", "video-reports.js", "video-public.js", "video-pages.js", "video-progress.js", "video.css"} {
+		for _, f := range []string{"i18n.js", "de.js", "app.js", "settings.js", "theme.js", "style.css", "entries.js", "diary.js", "reports.js", "music.js", "video.js", "video-reports.js", "video-public.js", "video-pages.js", "video-progress.js", "video.css"} {
 			b, _ := fs.ReadFile(s.static, f)
 			h.Write(b)
 		}

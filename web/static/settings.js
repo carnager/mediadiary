@@ -27,13 +27,13 @@ function pickerChoices(name, value, wikiDefault) {
   const locales = ['en-US','en-GB','de-DE','es-ES','es-MX','fr-FR','it-IT','nl-NL','pl-PL','pt-BR','pt-PT','sv-SE','da-DK','fi-FI','no-NO','cs-CZ','tr-TR','uk-UA','ru-RU','ar-SA','he-IL','ja-JP','zh-CN','zh-TW','ko-KR','hi-IN'];
   const codes = new Set(locales.map(code => tmdb ? code : code.split('-')[0]));
   if (value) codes.add(value);
-  const names = new Intl.DisplayNames(['en'], {type: 'language'});
+  const names = new Intl.DisplayNames([uiLang], {type: 'language'});
   const display = code => {
     try { return names.of(code) || code; } catch { return code; }
   };
-  const choices = [...codes].map(code => [code, display(code)]).sort((a,b) => a[1].localeCompare(b[1], 'en'));
-  if (name === 'wikipedia_language') choices.unshift(['', 'Server default · ' + display(wikiDefault || 'en')]);
-  if (tmdb) choices.unshift(['', 'Default · English (US)']);
+  const choices = [...codes].map(code => [code, display(code)]).sort((a,b) => a[1].localeCompare(b[1], uiLang));
+  if (name === 'wikipedia_language') choices.unshift(['', tr('Server default') + ' · ' + display(wikiDefault || 'en')]);
+  if (tmdb) choices.unshift(['', tr('Default · English (US)')]);
   return choices;
 }
 
@@ -71,7 +71,7 @@ function bindSettingsPicker(root, wikiDefault) {
     menu.style.maxHeight = Math.min(224, Math.max(90, (up ? above : below) - 12)) + 'px';
     menu.innerHTML = matches.length ? val(matches.map(([code, label], i) => html`<div role="option" id="${menu.id}-${i}" data-code="${code}"
       aria-selected="${String(code === field.value)}"><span>${label}</span>${code && code !== label ? html`<small>${code}</small>` : ''}</div>`)) :
-      html`<div class="picker-note">${field.name === 'timezone' ? 'Use the entered time zone' : 'Use the entered language code'} · ${input.value}</div>`.s;
+      html`<div class="picker-note">${field.name === 'timezone' ? tr('Use the entered time zone') : tr('Use the entered language code')} · ${input.value}</div>`.s;
     menu.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     menu.scrollTop = 0;
@@ -88,7 +88,7 @@ function bindSettingsPicker(root, wikiDefault) {
   input.onfocus = () => input.select();
   input.onclick = () => {
     if (menu.hidden) {
-      input.placeholder = field.name === 'timezone' ? 'Find a time zone…' : 'Language or code…';
+      input.placeholder = field.name === 'timezone' ? tr('Find a time zone…') : tr('Language or code…');
       input.value = '';
       open();
     } else close();
@@ -128,13 +128,13 @@ function bindSettingsPicker(root, wikiDefault) {
 // Each page has its own address and loads only what it shows. A page returns
 // its cards and an optional function that connects them once they are in place.
 const settingsPages = [
-  { id: '', label: 'General', page: settingsGeneral },
-  { id: 'sharing', label: 'Sharing', page: settingsSharing },
-  { id: 'music', label: 'Music', module: 'music', page: settingsMusic },
-  { id: 'video', label: 'Movies & TV', module: 'video', page: settingsVideo },
-  { id: 'metadata', label: 'Metadata', admin: true, page: settingsMetadata },
-  { id: 'users', label: 'Users', admin: true, page: settingsUsers },
-  { id: 'backups', label: 'Backups', admin: true, page: settingsBackups },
+  { id: '', label: tr('General'), page: settingsGeneral },
+  { id: 'sharing', label: tr('Sharing'), page: settingsSharing },
+  { id: 'music', label: tr('Music'), module: 'music', page: settingsMusic },
+  { id: 'video', label: tr('Movies & TV'), module: 'video', page: settingsVideo },
+  { id: 'metadata', label: tr('Metadata'), admin: true, page: settingsMetadata },
+  { id: 'users', label: tr('Users'), admin: true, page: settingsUsers },
+  { id: 'backups', label: tr('Backups'), admin: true, page: settingsBackups },
 ];
 const settingsURL = id => {
   const context = new URLSearchParams(location.search).get('module') || (availableModules().length > 1 && activeModule?.id);
@@ -145,7 +145,7 @@ async function pageSettings(view, id = '') {
   const pages = settingsPages.filter(p => (!p.module || hasModule(p.module)) && (!p.admin || ME.is_admin));
   const current = pages.find(p => p.id === id);
   if (!current) {
-    view.innerHTML = empty('Page not found', html`<a href="${settingsURL('')}">Open Settings</a>`).s;
+    view.innerHTML = empty(tr('Page not found'), html`<a href="${settingsURL('')}">Open Settings</a>`).s;
     return;
   }
   const s = await api('/api/settings');
@@ -164,7 +164,7 @@ async function pageSettings(view, id = '') {
   bind?.(view);
   for (const form of $$('.settings-page form', view)) trackChanges(form);
   $('.settings-nav', view).onclick = e => {
-    if (e.target.closest('a') && $('form.changed', view) && !confirm('Leave without saving your changes?')) e.preventDefault();
+    if (e.target.closest('a') && $('form.changed', view) && !confirm(tr('Leave without saving your changes?'))) e.preventDefault();
   };
   view._afterAttach = () => {
     // On a phone the menu is one line that can be wider than the screen.
@@ -194,8 +194,9 @@ function bindSettings(form, values, send = body => api('/api/settings', { method
     e.preventDefault();
     try {
       await send(values(form.elements));
-      toast('Saved');
+      toast(tr('Saved'));
       await refreshMe();
+      if (ME.language !== uiLang) { location.reload(); return; }
       if (form.isConnected) refresh();
     } catch (err) { toast(err.message, true); }
   });
@@ -225,33 +226,41 @@ const settingsCheck = (name, on, label, about) => html`<label class="check setti
 const settingsLinks = (importing, devices) => html`<div class="card settings-links">
   <a href="${importing}">Import &amp; export</a><a href="${devices}">Devices &amp; tokens</a></div>`;
 
+const uiLanguages = [['', tr('Same as browser')], ['en', 'English'], ['de', 'Deutsch']];
+const serverHas = name => ME.server_modules.includes(name);
+const moduleChecks = used => diaryModules.filter(m => serverHas(m.id)).map(m => settingsCheck('module_' + m.id, used.includes(m.id), m.label));
+const checkedModules = fields => ME.server_modules.filter(id => fields['module_' + id].checked).join();
+
 async function settingsGeneral(s) {
   const modules = availableModules();
   return {
     content: html`
-      ${settingsCard('f-general', 'Account', '', html`
+      ${settingsCard('f-general', tr('Account'), '', html`
         <label class="field">Username<input type="text" name="username" value="${s.username || ME.username}" autocomplete="username" required></label>
-        ${settingsPicker('timezone', 'Time zone', s.timezone || ME.timezone, 'Used for diary dates and reports')}
+        ${settingsPicker('timezone', tr('Time zone'), s.timezone || ME.timezone, tr('Used for diary dates and reports'))}
+        <label class="field">Language<select name="language">${uiLanguages.map(([code, label]) => html`<option value="${code}" ${code === s.language ? raw('selected') : ''}>${label}</option>`)}</select></label>
         ${modules.length > 1 ? html`<label class="field">Default diary
           <select name="home_module">${modules.map(m => html`<option value="${m.id}" ${m.id === s.home_module ? raw('selected') : ''}>${m.label}</option>`)}</select>
           <span class="hint">Opens when you sign in</span></label>` : ''}`)}
-      ${settingsCard('f-pw', 'Password', s.password_set ? 'Protects your account on the web interface and the API.' : 'No password is set. Anyone who can reach this server has full access.', html`
+      ${ME.server_modules.length > 1 ? settingsCard('f-modules', tr('Diaries'), tr('Switch off what you don’t use. Its entries stay and connected players keep adding to them, but it is no longer shared.'), moduleChecks(s.modules)) : ''}
+      ${settingsCard('f-pw', tr('Password'), s.password_set ? tr('Protects your account on the web interface and the API.') : tr('No password is set. Anyone who can reach this server has full access.'), html`
         ${s.password_set ? html`<label class="field">Current password<input type="password" name="current_password" autocomplete="current-password" required></label>` : ''}
         <label class="field">New password<input type="password" name="password" autocomplete="new-password" minlength="6" required><span class="hint">At least 6 characters</span></label>`,
         s.password_set && !s.multi_user ? html`<button type="button" class="danger" id="pw-remove">Remove password</button>` : '')}`,
     bind(view) {
       bindSettings($('#f-general', view), f => ({
-        username: f.username.value, timezone: f.timezone.value,
+        username: f.username.value, timezone: f.timezone.value, language: f.language.value,
         ...(f.home_module && { home_module: f.home_module.value }),
       }));
+      bindSettings($('#f-modules', view), f => ({ modules: checkedModules(f) }));
       const form = $('#f-pw', view);
       bindSettings(form, f => ({ password: f.password.value, ...(s.password_set && { current_password: f.current_password.value }) }));
       bindAction($('#pw-remove', view), () => {
         const current_password = form.elements.current_password.value;
-        if (!current_password) throw new Error('Enter your current password first');
-        return confirm('Remove the password? The interface will be open to everyone.') &&
+        if (!current_password) throw new Error(tr('Enter your current password first'));
+        return confirm(tr('Remove the password? The interface will be open to everyone.')) &&
           api('/api/settings', { method: 'PUT', body: { current_password, password: '' } });
-      }, 'Password removed');
+      }, tr('Password removed'));
     },
   };
 }
@@ -265,14 +274,14 @@ async function settingsSharing(s) {
   return {
     content: html`
       ${!s.password_set && !s.multi_user ? html`<div class="notice">Anyone who can reach this server has full access to your account. <a href="${settingsURL('')}">Set a password first</a></div>` : ''}
-      ${settingsCard('f-sharing', 'Public profiles', 'A public profile can be opened by anyone with the link, without an account.', html`
+      ${settingsCard('f-sharing', tr('Public profiles'), tr('A public profile can be opened by anyone with the link, without an account.'), html`
         ${hasModule('music') ? html`<div>
-          ${settingsCheck('public', s.public === '1', 'Share my music history', 'Anyone can see your listens, charts and reports.')}
-          ${s.public === '1' ? link(profile, 'music', '/badges') : ''}</div>` : ''}
+          ${settingsCheck('public', s.public === '1', tr('Share my music history'), tr('Anyone can see your listens, charts and reports.'))}
+          ${s.public === '1' ? link(profile, tr('Music'), '/badges') : ''}</div>` : ''}
         ${hasModule('video') ? html`<div>
-          ${settingsCheck('video_public', s.video_public === '1', 'Share my Movies & TV history', 'Anyone can see watched titles, dates and totals. Lists, ratings and resume points stay private.')}
-          <div class="share-live" ${s.video_public === '1' ? '' : raw('hidden')}>${settingsCheck('video_public_live', s.video_public_live === '1', 'Also show what I’m watching now')}</div>
-          ${s.video_public === '1' ? link(profile + '/video', 'Movies & TV', '/video/badges') : ''}</div>` : ''}`)}`,
+          ${settingsCheck('video_public', s.video_public === '1', tr('Share my Movies & TV history'), tr('Anyone can see watched titles, dates and totals. Lists, ratings and resume points stay private.'))}
+          <div class="share-live" ${s.video_public === '1' ? '' : raw('hidden')}>${settingsCheck('video_public_live', s.video_public_live === '1', tr('Also show what I’m watching now'))}</div>
+          ${s.video_public === '1' ? link(profile + '/video', tr('Movies & TV'), '/video/badges') : ''}</div>` : ''}`)}`,
     bind(view) {
       const form = $('#f-sharing', view), video = form.elements.video_public;
       video?.addEventListener('change', () => {
@@ -289,14 +298,14 @@ async function settingsSharing(s) {
 
 async function settingsMusic(s) {
   const relay = await api('/api/relay');
-  const state = relay.enabled ? [plural(relay.pending, 'change') + ' waiting', relay.last_sent && 'last delivery ' + ago(relay.last_sent)].filter(Boolean).join(' · ')
-    : relay.pending ? `Off, ${plural(relay.pending, 'change')} waiting` : '';
+  const state = relay.enabled ? [tr`${plural(relay.pending, 'change')} waiting`, relay.last_sent && tr`last delivery ${ago(relay.last_sent)}`].filter(Boolean).join(' · ')
+    : relay.pending ? tr`Off, ${plural(relay.pending, 'change')} waiting` : '';
   return {
     content: html`
-      ${settingsCard('f-music', 'Artist pages', '', settingsPicker('wikipedia_language', 'Wikipedia language', s.wikipedia_language, 'For artist biographies'))}
-      ${settingsCard('f-relay', 'Relay to ListenBrainz', 'Forwards new listens to ListenBrainz or a compatible server. Imports are not relayed. What cannot be delivered is kept and tried again.', html`
-        ${settingsCheck('relay_enabled', s.relay_enabled === '1', 'Relay new listens')}
-        ${settingsCheck('relay_edits', s.relay_edits === '1', 'Also change and delete listens there', 'When you edit or delete a listen here, its copy there changes too. ListenBrainz applies deletions once an hour. Listens without a copy there are not added.')}
+      ${settingsCard('f-music', tr('Artist pages'), '', settingsPicker('wikipedia_language', tr('Wikipedia language'), s.wikipedia_language, tr('For artist biographies')))}
+      ${settingsCard('f-relay', tr('Relay to ListenBrainz'), tr('Forwards new listens to ListenBrainz or a compatible server. Imports are not relayed. What cannot be delivered is kept and tried again.'), html`
+        ${settingsCheck('relay_enabled', s.relay_enabled === '1', tr('Relay new listens'))}
+        ${settingsCheck('relay_edits', s.relay_edits === '1', tr('Also change and delete listens there'), tr('When you edit or delete a listen here, its copy there changes too. ListenBrainz applies deletions once an hour. Listens without a copy there are not added.'))}
         <label class="field">User token<input type="password" name="relay_token" value="${s.relay_token}" autocomplete="off">
           <span class="hint">From <a class="link" href="https://listenbrainz.org/settings/" target="_blank" rel="noopener">your ListenBrainz settings</a></span></label>
         <label class="field">Server<input type="text" name="relay_url" value="${s.relay_url}" placeholder="https://api.listenbrainz.org" autocomplete="off">
@@ -313,14 +322,14 @@ async function settingsMusic(s) {
         const f = form.elements;
         try {
           const r = await api('/api/relay/test', { method: 'POST', body: { token: f.relay_token.value, url: f.relay_url.value } });
-          toast(`Token valid for ${r.user_name}`);
+          toast(tr`Token valid for ${r.user_name}`);
         } catch (err) { toast(err.message, true); }
       };
       bindAction($('#relay-retry', view), async () => {
         await api('/api/relay/retry', { method: 'POST' });
         await new Promise(r => setTimeout(r, 2000));
-      }, 'Tried again');
-      bindAction($('#relay-clear', view), () => confirm('Discard all listens and changes waiting to be relayed?') && api('/api/relay/queue', { method: 'DELETE' }), 'Discarded');
+      }, tr('Tried again'));
+      bindAction($('#relay-clear', view), () => confirm(tr('Discard all listens and changes waiting to be relayed?')) && api('/api/relay/queue', { method: 'DELETE' }), tr('Discarded'));
     },
   };
 }
@@ -330,11 +339,11 @@ async function settingsVideo(s) {
   return {
     content: html`
       ${ME.tmdb_configured ? '' : html`<div class="notice">TMDB is not connected, so there are no posters, episode guides or release dates.
-        ${ME.is_admin ? html`<a href="${settingsURL('metadata')}">Connect TMDB</a>` : 'An administrator can connect it.'}</div>`}
-      ${settingsCard('f-video-prefs', 'Viewing', '', html`
-        ${settingsPicker('tmdb_language', 'TMDB language', s.tmdb_language, 'For titles, descriptions and artwork')}
-        ${settingsCheck('calendar', prefs.auto_calendar, 'Refresh my release calendar automatically', 'Sends the titles or IDs of active shows and watchlisted movies to TMDB in the background once a day.')}
-        ${settingsCheck('watchlist', prefs.auto_watchlist, 'Remove movies from my watchlist when watched', 'Applies to new watches logged here or by paired devices, not to imports.')}`)}
+        ${ME.is_admin ? html`<a href="${settingsURL('metadata')}">Connect TMDB</a>` : tr('An administrator can connect it.')}</div>`}
+      ${settingsCard('f-video-prefs', tr('Viewing'), '', html`
+        ${settingsPicker('tmdb_language', tr('TMDB language'), s.tmdb_language, tr('For titles, descriptions and artwork'))}
+        ${settingsCheck('calendar', prefs.auto_calendar, tr('Refresh my release calendar automatically'), tr('Sends the titles or IDs of active shows and watchlisted movies to TMDB in the background once a day.'))}
+        ${settingsCheck('watchlist', prefs.auto_watchlist, tr('Remove movies from my watchlist when watched'), tr('Applies to new watches logged here or by paired devices, not to imports.'))}`)}
       ${settingsLinks('/video/import', '/video/devices')}
       ${videoCredits()}`,
     bind(view) {
@@ -347,38 +356,38 @@ async function settingsVideo(s) {
 }
 
 async function settingsMetadata(s) {
-  const music = hasModule('music'), video = hasModule('video');
+  const music = serverHas('music'), video = serverHas('video');
   const enrich = music && await api('/api/enrich'), c = enrich?.counts;
   const progress = (label, done, total, images, what) => html`<div><div class="k">${label}</div><div class="v">${fmt(done)} <span class="faint small">/ ${fmt(total)}</span></div>
     <div class="progress"><i style="width:${total ? 100 * done / total : 0}%"></i></div><div class="faint small">${fmt(images)} with ${what}</div></div>`;
   return {
     content: html`
-      ${video ? html`${settingsCard('f-tmdb', html`TMDB <span class="badge ${s.tmdb_configured ? 'pub' : ''}">${s.tmdb_configured ? 'connected' : 'not connected'}</span>`,
-        'Posters, episode guides, release dates and running times for movies and shows. The server sends title searches and IDs to TMDB as people browse, and in the background for watches without a name and for posters on public badges. It keeps a local copy.', html`
+      ${video ? html`${settingsCard('f-tmdb', html`TMDB <span class="badge ${s.tmdb_configured ? 'pub' : ''}">${s.tmdb_configured ? tr('connected') : tr('not connected')}</span>`,
+        tr('Posters, episode guides, release dates and running times for movies and shows. The server sends title searches and IDs to TMDB as people browse, and in the background for watches without a name and for posters on public badges. It keeps a local copy.'), html`
         <label class="field">API read access token or API key
-          <input type="password" name="tmdb_token" autocomplete="off" maxlength="4096" required placeholder="${s.tmdb_configured ? 'Saved. Enter another to replace it.' : ''}">
+          <input type="password" name="tmdb_token" autocomplete="off" maxlength="4096" required placeholder="${s.tmdb_configured ? tr('Saved. Enter another to replace it.') : ''}">
           <span class="hint"><a class="link" href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Get one from TMDB</a></span></label>`,
         s.tmdb_configured ? html`<button type="button" class="danger" id="tmdb-clear">Disconnect</button>` : '')}` : ''}
-      ${music ? html`${settingsCard('f-meta', 'Artists and albums', 'Details come from MusicBrainz, artwork from the Cover Art Archive, fanart.tv and Deezer, and biographies from Wikipedia.', html`
-        ${settingsCheck('enrich', s.enrich_disabled !== '1', 'Fetch details and artwork in the background')}
-        ${settingsPicker('wiki_lang', 'Default Wikipedia language', s.wiki_lang || 'en', 'For public profiles and users without a preference')}
+      ${music ? html`${settingsCard('f-meta', tr('Artists and albums'), tr('Details come from MusicBrainz, artwork from the Cover Art Archive, fanart.tv and Deezer, and biographies from Wikipedia.'), html`
+        ${settingsCheck('enrich', s.enrich_disabled !== '1', tr('Fetch details and artwork in the background'))}
+        ${settingsPicker('wiki_lang', tr('Default Wikipedia language'), s.wiki_lang || 'en', tr('For public profiles and users without a preference'))}
         <label class="field">fanart.tv API key<input type="text" name="fanart_key" value="${s.fanart_key || ''}" autocomplete="off">
           <span class="hint">Optional, for artist photos and backgrounds. <a class="link" href="https://fanart.tv/get-an-api-key/" target="_blank" rel="noopener">Get one</a></span></label>
         <label class="field">Last.fm API key<input type="text" name="lastfm_key" value="${s.lastfm_key || ''}" autocomplete="off">
           <span class="hint">Needed for Last.fm imports. <a class="link" href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">Create one</a></span></label>`)}
       <div class="card settings-card" id="enrich">
         <div class="row wrap"><h2>Progress</h2><span class="spacer"></span><button type="button" class="btn small" id="retry">Retry missing artwork</button></div>
-        <div class="kv">${progress('Artists', c.artists_enriched, c.artists_total, c.artists_with_image, 'image')}${progress('Albums', c.albums_enriched, c.albums_total, c.albums_with_image, 'cover')}</div>
-        <div class="faint small">${enrich.worker.current ? html`Working on <b>${enrich.worker.current}</b>` : enrich.worker.enabled ? 'Nothing to do' : 'Background fetching is off'}${enrich.worker.error ? html`<br>Last error: ${enrich.worker.error}` : ''}</div>
+        <div class="kv">${progress(tr('Artists'), c.artists_enriched, c.artists_total, c.artists_with_image, 'image')}${progress(tr('Albums'), c.albums_enriched, c.albums_total, c.albums_with_image, 'cover')}</div>
+        <div class="faint small">${enrich.worker.current ? html`Working on <b>${enrich.worker.current}</b>` : enrich.worker.enabled ? tr('Nothing to do') : tr('Background fetching is off')}${enrich.worker.error ? html`<br>Last error: ${enrich.worker.error}` : ''}</div>
       </div>` : ''}
       ${video ? videoCredits() : ''}`,
     bind(view) {
       bindSettings($('#f-tmdb', view), f => ({ tmdb_token: f.tmdb_token.value.trim() }));
-      bindAction($('#tmdb-clear', view), () => confirm('Disconnect TMDB for every account?') && api('/api/settings', { method: 'PUT', body: { tmdb_token: '' } }), 'TMDB disconnected');
+      bindAction($('#tmdb-clear', view), () => confirm(tr('Disconnect TMDB for every account?')) && api('/api/settings', { method: 'PUT', body: { tmdb_token: '' } }), tr('TMDB disconnected'));
       bindSettings($('#f-meta', view), f => ({
         wiki_lang: f.wiki_lang.value, fanart_key: f.fanart_key.value, lastfm_key: f.lastfm_key.value, enrich_disabled: f.enrich.checked ? '0' : '1',
       }));
-      bindAction($('#retry', view), () => api('/api/enrich/retry', { method: 'POST' }), 'Queued');
+      bindAction($('#retry', view), () => api('/api/enrich/retry', { method: 'POST' }), tr('Queued'));
     },
   };
 }
@@ -391,19 +400,19 @@ async function settingsUsers(s) {
       <div class="row wrap"><h2>Users</h2><span class="spacer"></span>${s.password_set ? html`<button type="button" class="primary small" id="user-add">${raw(icons.plus)} Add user</button>` : ''}</div>
       ${s.password_set ? '' : html`<div class="notice">Set a password for your own account before adding more users. <a href="${settingsURL('')}">Set a password</a></div>`}
       <div>${users.map((u, i) => {
-        const profiles = [hasModule('music') && u.public && ['music', ''], u.video_public && ['Movies & TV', '/video']].filter(Boolean);
+        const profiles = [u.public && [tr('Music'), ''], u.video_public && [tr('Movies & TV'), '/video']].filter(Boolean);
         return html`<div class="user-row"><div>
           <div><b>${u.username}</b>${self(u) ? html`<span class="badge">you</span>` : ''}${u.is_admin ? html`<span class="badge admin">admin</span>` : ''}</div>
-          <div class="muted small">${hasModule('music') ? plural(u.listens, 'listen') + ' · ' : ''}since ${fmtDate(u.created_at)}${profiles.map(([label, path], i) => html`${i ? ', ' : ' · public '}<a class="link" href="/u/${encodeURIComponent(u.username)}${path}">${label}</a>`)}</div></div>
+          <div class="muted small">${u.modules.includes('music') ? plural(u.listens, 'listen') + ' · ' : ''}since ${fmtDate(u.created_at)}${profiles.map(([label, path], i) => html`${i ? ', ' : ' · ' + tr('public') + ' '}<a class="link" href="/u/${encodeURIComponent(u.username)}${path}">${label}</a>`)}</div></div>
           <button type="button" class="btn small" data-user="${i}" aria-label="Edit ${u.username}">Edit</button></div>`;
       })}</div></section>`,
     bind(view) {
       const changed = async text => { toast(text); await refreshMe(); if (view.isConnected) refresh(); };
       $('#user-add', view)?.addEventListener('click', () => {
-        const { el, close } = openModal('Add user', html`<form class="settings-card">
+        const { el, close } = openModal(tr('Add user'), html`<form class="settings-card">
           <label class="field">Username<input type="text" name="username" required autocomplete="off"></label>
           <label class="field">Password<input type="password" name="password" required minlength="6" autocomplete="new-password"><span class="hint">At least 6 characters</span></label>
-          ${settingsCheck('is_admin', false, 'Administrator', 'Can change server settings, manage users and download backups.')}
+          ${settingsCheck('is_admin', false, tr('Administrator'), tr('Can change server settings, manage users and download backups.'))}
           <div class="row"><button class="primary">Add user</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
         const form = $('form', el), f = form.elements;
         f.username.focus();
@@ -412,7 +421,7 @@ async function settingsUsers(s) {
           try {
             await api('/api/users', { method: 'POST', body: { username: f.username.value, password: f.password.value, is_admin: f.is_admin.checked } });
             close();
-            changed(f.username.value + ' added');
+            changed(tr`${f.username.value} added`);
           } catch (err) { toast(err.message, true); }
         };
       });
@@ -420,7 +429,8 @@ async function settingsUsers(s) {
         const u = users[button.dataset.user];
         const { el, close } = openModal(u.username, html`<form class="settings-card">
           <label class="field">New password<input type="password" name="password" minlength="6" autocomplete="new-password"><span class="hint">Leave empty to keep the current one</span></label>
-          ${self(u) ? '' : settingsCheck('is_admin', u.is_admin, 'Administrator', 'Can change server settings, manage users and download backups.')}
+          ${self(u) ? '' : settingsCheck('is_admin', u.is_admin, tr('Administrator'), tr('Can change server settings, manage users and download backups.'))}
+          ${ME.server_modules.length > 1 ? html`<div class="field" role="group"><span>Diaries</span>${moduleChecks(u.modules)}</div>` : ''}
           <div class="row"><button class="primary">Save</button><button type="button" class="ghost" data-close>Cancel</button>
             ${self(u) ? '' : html`<span class="spacer"></span><button type="button" class="danger" data-remove>Delete user</button>`}</div></form>`);
         const form = $('form', el), f = form.elements;
@@ -430,19 +440,20 @@ async function settingsUsers(s) {
           const body = {};
           if (f.password.value) body.password = f.password.value;
           if (f.is_admin && f.is_admin.checked !== u.is_admin) body.is_admin = f.is_admin.checked;
+          if (ME.server_modules.length > 1 && checkedModules(f) !== u.modules.join()) body.modules = checkedModules(f);
           try {
             await api('/api/users/' + u.id, { method: 'PUT', body });
             close();
-            changed('Saved');
+            changed(tr('Saved'));
           } catch (err) { toast(err.message, true); }
         };
         const remove = $('[data-remove]', el);
         if (remove) remove.onclick = async () => {
-          if (!confirm(`Delete user "${u.username}" and all of their diary entries? This cannot be undone.`)) return;
+          if (!confirm(tr`Delete user "${u.username}" and all of their diary entries? This cannot be undone.`)) return;
           try {
             await api('/api/users/' + u.id, { method: 'DELETE' });
             close();
-            changed(`Deleted ${u.username}`);
+            changed(tr`Deleted ${u.username}`);
           } catch (err) { toast(err.message, true); }
         };
       };
@@ -452,11 +463,11 @@ async function settingsUsers(s) {
 
 async function settingsBackups() {
   const b = await api('/api/backups');
-  const intervals = [[0, 'Off'], [1, 'Every day'], [7, 'Every week'], [30, 'Every 30 days']];
-  if (!intervals.some(([days]) => days === b.days)) intervals.push([b.days, `Every ${b.days} days`]);
+  const intervals = [[0, tr('Off')], [1, tr('Every day')], [7, tr('Every week')], [30, tr('Every 30 days')]];
+  if (!intervals.some(([days]) => days === b.days)) intervals.push([b.days, tr`Every ${b.days} days`]);
   return {
     content: html`
-      ${settingsCard('f-backup', 'Automatic backups', 'Complete copies of the database with every account, history and setting. They contain access tokens, so keep them private. Artwork is not included and is fetched again after a restore.', html`
+      ${settingsCard('f-backup', tr('Automatic backups'), tr('Complete copies of the database with every account, history and setting. They contain access tokens, so keep them private. Artwork is not included and is fetched again after a restore.'), html`
         <div class="form-grid">
           <label class="field">Back up<select name="days">${intervals.map(([days, label]) => html`<option value="${days}" ${days === b.days ? raw('selected') : ''}>${label}</option>`)}</select></label>
           <label class="field">Backups to keep<input type="number" name="keep" min="1" max="1000" required value="${b.keep}"></label>
@@ -471,7 +482,7 @@ async function settingsBackups() {
       </section>`,
     bind(view) {
       bindSettings($('#f-backup', view), f => ({ backup_days: f.days.value, backup_keep: f.keep.value }));
-      bindAction($('#backup-now', view), () => api('/api/backups', { method: 'POST' }), 'Backup written');
+      bindAction($('#backup-now', view), () => api('/api/backups', { method: 'POST' }), tr('Backup written'));
     },
   };
 }

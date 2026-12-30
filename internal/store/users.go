@@ -314,22 +314,58 @@ func (s *Store) SetUserHome(userID int64, module string) error {
 	})
 }
 
+// HiddenModules lists the modules an account has switched off. Storing these
+// rather than the ones in use shows new modules to everyone.
+func (s *Store) HiddenModules(userID int64) (map[string]bool, error) {
+	rows, err := s.db.Query("SELECT module FROM user_hidden_modules WHERE user_id=?", userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	hidden := map[string]bool{}
+	for rows.Next() {
+		var module string
+		if err := rows.Scan(&module); err != nil {
+			return nil, err
+		}
+		hidden[module] = true
+	}
+	return hidden, rows.Err()
+}
+
+// SetHiddenModules changes the given modules and leaves others as they are.
+func (s *Store) SetHiddenModules(userID int64, hidden map[string]bool) error {
+	return s.Write(context.Background(), func(tx *sql.Tx) error {
+		for module, on := range hidden {
+			query := "DELETE FROM user_hidden_modules WHERE user_id=? AND module=?"
+			if on {
+				query = "INSERT OR IGNORE INTO user_hidden_modules(user_id,module) VALUES(?,?)"
+			}
+			if _, err := tx.Exec(query, userID, module); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 type Languages struct {
 	Wikipedia string
 	TMDB      string
+	Interface string
 }
 
 func (s *Store) UserLanguages(uid int64) Languages {
 	var l Languages
-	s.db.QueryRow("SELECT wikipedia,tmdb FROM user_languages WHERE user_id=?", uid).Scan(&l.Wikipedia, &l.TMDB)
+	s.db.QueryRow("SELECT wikipedia,tmdb,interface FROM user_languages WHERE user_id=?", uid).Scan(&l.Wikipedia, &l.TMDB, &l.Interface)
 	return l
 }
 
 // Missing fields preserve the preference of a disabled module.
-func (s *Store) SetUserLanguages(uid int64, wiki, tmdb *string) error {
+func (s *Store) SetUserLanguages(uid int64, wiki, tmdb, ui *string) error {
 	return s.Write(context.Background(), func(tx *sql.Tx) error {
-		_, err := tx.Exec(`INSERT INTO user_languages(user_id,wikipedia,tmdb) VALUES(?,coalesce(?,''),coalesce(?,''))
- ON CONFLICT(user_id) DO UPDATE SET wikipedia=coalesce(?,wikipedia),tmdb=coalesce(?,tmdb)`, uid, wiki, tmdb, wiki, tmdb)
+		_, err := tx.Exec(`INSERT INTO user_languages(user_id,wikipedia,tmdb,interface) VALUES(?1,coalesce(?2,''),coalesce(?3,''),coalesce(?4,''))
+ ON CONFLICT(user_id) DO UPDATE SET wikipedia=coalesce(?2,wikipedia),tmdb=coalesce(?3,tmdb),interface=coalesce(?4,interface)`, uid, wiki, tmdb, ui)
 		return err
 	})
 }

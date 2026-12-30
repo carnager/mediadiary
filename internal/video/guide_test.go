@@ -197,7 +197,7 @@ func TestGuideLanguages(t *testing.T) {
 		t.Fatal(err)
 	}
 	set := func(lang string) {
-		if err := st.SetUserLanguages(1, nil, &lang); err != nil {
+		if err := st.SetUserLanguages(1, nil, &lang, nil); err != nil {
 			t.Fatal(err)
 		}
 	}

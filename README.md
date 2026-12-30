@@ -7,6 +7,7 @@ with a single binary and an SQLite file.
 - Imports from Last.fm, ListenBrainz and Trakt
 - Statistics, reports, badges, watchlist and release calendar
 - Several users, optional public profiles, backups
+- English and German, on the web and in an Android app
 
 ## Install
 
@@ -34,6 +35,19 @@ The plugin needs Jellyfin 12.
    `https://github.com/carnager/mediadiary/releases/latest/download/jellyfin.json`
 2. Install **mediadiary** and restart Jellyfin.
 3. Open its settings and connect each user.
+
+## Android
+
+The app in `android/` covers everyday use: progress, watchlist, calendar,
+history, charts and logging. Build it with JDK 17 to 24 and the Android SDK:
+
+```sh
+cd android && ./gradlew assembleDebug
+```
+
+Release builds are signed when
+`~/.local/android/release-keys/mediadiary.properties` exists, see
+`android/app/build.gradle.kts`.
 
 ## Documentation
 

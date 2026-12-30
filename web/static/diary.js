@@ -8,7 +8,7 @@ function diaryIcon(kind) {
   </svg></span>`;
 }
 
-const diaryKinds = { track: 'Track', movie: 'Movie', episode: 'Episode' };
+const diaryKinds = { track: tr('Track'), movie: tr('Movie'), episode: tr('Episode') };
 
 function diaryRow(e) {
   return html`<div class="diary-row" data-entry="${e.module}:${e.id}" data-at="${e.at}" ${e.kind === 'track' ? listenData(e.detail, e.title, e.album) : ''}>
@@ -42,8 +42,8 @@ function journalViews(q, list) {
 }
 
 const diaryLogs = music => [
-  music && hasModule('music') && ['Log a listen', () => openLogListenModal()],
-  hasModule('video') && ['Log a watch', () => openVideoForm()],
+  music && hasModule('music') && [tr('Log a listen'), () => openLogListenModal()],
+  hasModule('video') && [tr('Log a watch'), () => openVideoForm()],
 ].filter(Boolean);
 const diaryTotals = ({ totals }) => [['track', 'listen'], ['movie', 'movie'], ['episode', 'episode']]
   .filter(([kind]) => kind in totals).map(([kind, name]) => plural(totals[kind], name)).join(' · ');
@@ -62,7 +62,7 @@ function journalWatches(watches) {
     return html`<div class="journal-watch">${videoArt('history', first.id, first.kind)}
       <div class="diary-title"><b>${first.title}</b>
         ${list.length > 1 ? html`<div class="small">${plural(list.length, 'episode')}${codes[0] && codes[1] && codes[0] !== codes[1] ? ` · ${codes[0]} – ${codes[1]}` : ''}</div><div class="faint small" title="${list.map(w => w.detail).join('\n')}">${fmtClock(first.at)} – ${fmtClock(last.at)}</div>`
-          : html`<div class="muted small">${first.detail || 'Movie'}</div><div class="faint small">${fmtClock(first.at)}</div>`}</div></div>`;
+          : html`<div class="muted small">${first.detail || tr('Movie')}</div><div class="faint small">${fmtClock(first.at)}</div>`}</div></div>`;
   })}${hidden ? html`<button class="ghost small journal-rest" data-day-open>+ ${fmt(hidden)} more</button>` : ''}</div>`;
 }
 
@@ -72,7 +72,7 @@ function journalMusic(m) {
   if (others) names.push(plural(others, 'other'));
   return html`<div class="journal-music">
     ${m.albums.length ? html`<div class="journal-covers">${m.albums.map(a => html`<a href="/album/${a.id}" title="${a.name} · ${plural(a.listens, 'listen')}"><img loading="lazy" src="/img/album/${a.id}" alt="${a.name}"></a>`)}</div>` : ''}
-    <div><b>${plural(m.listens, 'listen')}</b> <span class="muted">${names.map((n, i) => html`${i ? i === names.length - 1 ? ' and ' : ', ' : ''}${n}`)}</span></div></div>`;
+    <div><b>${plural(m.listens, 'listen')}</b> <span class="muted">${names.map((n, i) => html`${i ? i === names.length - 1 ? ' ' + tr('and') + ' ' : ', ' : ''}${n}`)}</span></div></div>`;
 }
 
 function journalDay(d) {
@@ -158,8 +158,8 @@ async function pageJournal(view, q) {
     next = data.next;
     if (next) params.set('before', next);
     else if (box.childElementCount) end.innerHTML = '<span class="faint">No older entries.</span>';
-    else end.outerHTML = (first.range.period === 'all' ? empty('No entries yet', 'Your listens and watches will appear here.')
-      : empty('No entries in this period', html`<a href="/diary">Show everything</a>`)).s;
+    else end.outerHTML = (first.range.period === 'all' ? empty(tr('No entries yet'), tr('Your listens and watches will appear here.'))
+      : empty(tr('No entries in this period'), html`<a href="/diary">Show everything</a>`)).s;
   }
   add(first);
   // After an edit, go back to the same days.
@@ -171,10 +171,10 @@ async function pageJournal(view, q) {
 
 // The watch history, or the entries of both diaries.
 function pageEntries(view, q, video) {
-  const kinds = [['', 'All types'], ['movie', 'Movies'], ['episode', 'Episodes']];
-  if (!video && hasModule('music')) kinds.splice(1, 0, ['track', 'Tracks']);
+  const kinds = [['', tr('All types')], ['movie', tr('Movies')], ['episode', tr('Episodes')]];
+  if (!video && hasModule('music')) kinds.splice(1, 0, ['track', tr('Tracks')]);
   const page = {
-    title: 'Journal', search: 'your diary', period: 'all', kinds, logs: diaryLogs(!video),
+    title: tr('Journal'), search: tr('Search your diary…'), period: 'all', kinds, logs: diaryLogs(!video),
     views: video ? '' : journalViews(q, true),
     summary: diaryTotals,
     url: params => '/api/diary?' + params,
@@ -185,14 +185,14 @@ function pageEntries(view, q, video) {
     },
     row: diaryRow,
     observe: setupTMDB,
-    empty: empty('No entries yet', 'Your listens and watches will appear here.'),
+    empty: empty(tr('No entries yet'), tr('Your listens and watches will appear here.')),
   };
   if (video) Object.assign(page, {
-    title: 'Watch history', search: 'watches',
+    title: tr('Watch history'), search: tr('Search watches…'),
     url: params => '/api/diary?module=video&' + params,
     above: () => ['q', 'kind', 'period', 'from', 'to'].some(k => q.get(k)) ? '' : inProgress(),
     exports: params => ['csv', 'json'].map(format => [format.toUpperCase(), '/api/video/history?format=' + format + '&' + params]),
-    empty: empty('No watches yet', html`<a href="/video/import">Import your history</a> or <a href="/video/devices">connect a device</a>.`),
+    empty: empty(tr('No watches yet'), html`<a href="/video/import">Import your history</a> or <a href="/video/devices">connect a device</a>.`),
   });
   return historyPage(view, q, page);
 }

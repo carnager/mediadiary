@@ -56,7 +56,8 @@ func (v *Module) refreshCalendars(ctx context.Context) error {
 	if token == "" {
 		return nil
 	}
-	rows, err := v.st.DB().QueryContext(ctx, "SELECT user_id FROM video_preferences WHERE auto_calendar=1")
+	rows, err := v.st.DB().QueryContext(ctx, `SELECT user_id FROM video_preferences WHERE auto_calendar=1
+ AND user_id NOT IN (SELECT user_id FROM user_hidden_modules WHERE module='video')`)
 	if err != nil {
 		return err
 	}

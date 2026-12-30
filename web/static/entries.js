@@ -10,16 +10,17 @@ function diaryZone() {
   return zone && zone !== 'Local' ? zone : undefined;
 }
 const zoneFormats = new Map();
-function zoneFormat(at, options, locale) {
+// With a language, returns the parts by name instead of a text for reading.
+function zoneFormat(at, options, lang) {
   const timeZone = diaryZone();
-  const key = timeZone + locale + JSON.stringify(options);
+  const key = timeZone + lang + JSON.stringify(options);
   let format = zoneFormats.get(key);
   if (!format) {
-    try { format = new Intl.DateTimeFormat(locale, { ...options, timeZone }); }
-    catch { format = new Intl.DateTimeFormat(locale, options); }
+    try { format = new Intl.DateTimeFormat(lang || locale, { ...options, timeZone }); }
+    catch { format = new Intl.DateTimeFormat(lang || locale, options); }
     zoneFormats.set(key, format);
   }
-  return locale ? Object.fromEntries(format.formatToParts(at * 1000).map(p => [p.type, p.value])) : format.format(at * 1000);
+  return lang ? Object.fromEntries(format.formatToParts(at * 1000).map(p => [p.type, p.value])) : format.format(at * 1000);
 }
 const fmtClock = at => zoneFormat(at, { hour: '2-digit', minute: '2-digit' });
 const fmtDay = at => zoneFormat(at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -72,10 +73,10 @@ function openDateDialog({ title, action, items, editing = false, lookup, remove,
   const typical = runtimes.reduce((a, b) => a + b, 0) / runtimes.length;
   const length = i => (i.runtime || typical) * 60;
   const modes = many ? [
-    editing && starts !== ends && ['keep', 'Move together', 'The earliest moves to this time and the rest keep their distance.'],
-    ['same', 'All at the same time', ''],
-    runtimes.length && ['sequence', 'One after another', 'Starting at this time, spaced by runtime.'],
-    items.every(i => i.release) && ['release', 'On their release dates', ''],
+    editing && starts !== ends && ['keep', tr('Move together'), tr('The earliest moves to this time and the rest keep their distance.')],
+    ['same', tr('All at the same time'), ''],
+    runtimes.length && ['sequence', tr('One after another'), tr('Starting at this time, spaced by runtime.')],
+    items.every(i => i.release) && ['release', tr('On their release dates'), ''],
   ].filter(Boolean) : [['same']];
   const initial = editing ? starts : nowSeconds();
   const { el, close } = openModal(title, html`<form class="date-form">
@@ -103,10 +104,10 @@ function openDateDialog({ title, action, items, editing = false, lookup, remove,
   function update() {
     const sequence = mode() === 'sequence';
     $('.date-pick', form).hidden = field.disabled = mode() === 'release';
-    $('.date-pick span', form).textContent = sequence ? 'Started watching' : mode() === 'keep' ? 'Earliest entry' : 'Date and time';
+    $('.date-pick span', form).textContent = sequence ? tr('Started watching') : mode() === 'keep' ? tr('Earliest entry') : tr('Date and time');
     const all = times(), from = Math.min(...all), to = Math.max(...all);
-    const error = !Number.isFinite(from) ? 'Enter a date and time' : from < 1 ? 'Choose a date after 1970'
-      : to > nowSeconds() + 60 ? (many ? 'The last entry would be in the future' : 'Choose a time that isn’t in the future') : '';
+    const error = !Number.isFinite(from) ? tr('Enter a date and time') : from < 1 ? tr('Choose a date after 1970')
+      : to > nowSeconds() + 60 ? (many ? tr('The last entry would be in the future') : tr('Choose a time that isn’t in the future')) : '';
     submit.disabled = !!error;
     const summary = $('.date-summary', form);
     summary.classList.toggle('error', !!error);
@@ -116,7 +117,7 @@ function openDateDialog({ title, action, items, editing = false, lookup, remove,
     const row = $('.date-quick', form);
     row.insertAdjacentHTML('beforeend', html`<button type="button" class="btn small" data-at="${at}">${label}</button>`.s);
   }
-  const offerRelease = day => day && releaseTime(day) > 0 && quick('Release day · ' + releaseDay(day), releaseTime(day));
+  const offerRelease = day => day && releaseTime(day) > 0 && quick(tr('Release day') + ' · ' + releaseDay(day), releaseTime(day));
   if (!many) {
     offerRelease(items[0].release);
     if (!items[0].release) lookup?.().then(offerRelease).catch(() => {});
@@ -179,8 +180,8 @@ const readEntry = row => ({ ref: row.dataset.entry, at: Number(row.dataset.at) }
 function editEntries(entries) {
   const single = entries.length === 1 && entries[0];
   openDateDialog({
-    title: single ? 'Change date' : 'Change date of ' + entryCount(entries),
-    action: 'Save', editing: true, items: entries,
+    title: single ? tr('Change date') : tr`Change date of ${entryCount(entries)}`,
+    action: tr('Save'), editing: true, items: entries,
     remove: single ? () => deleteEntries(entries) : null,
     lookup: single && single.ref.startsWith('video:') && ME.tmdb_configured ? async () => {
       const d = await api('/api/video/tmdb/history/' + entryID(single));
@@ -188,20 +189,20 @@ function editEntries(entries) {
     } : null,
     save: async edited => {
       await moveEntries(edited);
-      toast(single ? 'Date changed' : entryCount(edited) + ' changed');
+      toast(single ? tr('Date changed') : tr`${entryCount(edited)} changed`);
       refresh();
     },
   });
 }
 
 async function deleteEntries(entries, question) {
-  if (!confirm(question || `Delete ${entries.length === 1 ? 'this ' + (entries[0].ref.startsWith('music:') ? 'listen' : 'watch') : entryCount(entries)}?`)) return;
+  if (!confirm(question || (entries.length > 1 ? tr`Delete ${entryCount(entries)}?` : entries[0].ref.startsWith('music:') ? tr('Delete this listen?') : tr('Delete this watch?')))) return;
   try {
     for (const [name, [url]] of Object.entries(entryAPI)) {
       const ids = ofModule(entries, name).map(entryID);
       if (ids.length) await api(url, { method: 'DELETE', body: { ids } });
     }
-    toast(entryCount(entries) + ' deleted');
+    toast(tr`${entryCount(entries)} deleted`);
     // A title page can be addressed by one of the watches just deleted.
     const page = location.pathname.match(/^\/video\/title\/history\/(\d+)$/);
     if (page && entries.some(e => e.ref === 'video:' + page[1])) {
@@ -234,9 +235,9 @@ document.addEventListener('click', e => {
 // ---------------------------------------------------------------- selection
 let selection = null;
 const entryActions = [
-  ['Change date', rows => editEntries(rows.map(readEntry)), 'primary'],
-  ['Edit names', rows => editListens(rows), 'btn', isListen],
-  ['Delete', rows => deleteEntries(rows.map(readEntry)), 'danger'],
+  [tr('Change date'), rows => editEntries(rows.map(readEntry)), 'primary'],
+  [tr('Edit names'), rows => editListens(rows), 'btn', isListen],
+  [tr('Delete'), rows => deleteEntries(rows.map(readEntry)), 'danger'],
 ];
 
 // Turn the rows in box into a list to pick from. Each action gets the chosen
@@ -250,14 +251,14 @@ function startSelection(box, actions = entryActions.filter(([, , , suits]) => !s
   const bar = document.createElement('div');
   bar.className = 'select-bar';
   bar.setAttribute('role', 'toolbar');
-  bar.setAttribute('aria-label', 'Selected entries');
+  bar.setAttribute('aria-label', tr('Selected entries'));
   bar.innerHTML = html`<b aria-live="polite"></b><button class="ghost small" data-all></button><span class="spacer"></span>
     ${actions.map(([label, , cls], i) => html`<button class="${cls || 'btn'} small" data-action="${i}">${label}</button>`)}
     <button class="icon-btn" data-done title="Stop selecting" aria-label="Stop selecting">${raw(icons.close)}</button>`.s;
   function update() {
     const rows = chosen();
-    $('b', bar).textContent = fmt(rows.length) + ' selected';
-    $('[data-all]', bar).textContent = rows.length && rows.length === picks().length ? 'Select none' : 'Select all shown';
+    $('b', bar).textContent = tr`${fmt(rows.length)} selected`;
+    $('[data-all]', bar).textContent = rows.length && rows.length === picks().length ? tr('Select none') : tr('Select all shown');
     actions.forEach(([, , , suits], i) => { $(`[data-action="${i}"]`, bar).disabled = !(suits ? rows.filter(suits) : rows).length; });
     for (const row of picks()) row.parentElement.classList.toggle('picked', row.checked);
   }
@@ -319,7 +320,7 @@ function bindSelect(root, box, actions) {
 
 // ---------------------------------------------------------------- history page
 // page describes one diary:
-//   title, search            heading, and what the search field looks for
+//   title, search            heading, and hint in the search field
 //   summary(data)            text below the heading
 //   views                    optional buttons that switch the layout
 //   url(params), logs        address of the page data; [label, action] buttons
@@ -355,9 +356,9 @@ async function historyPage(view, q, page) {
     ${above}
     <div class="history-tools">
       <form class="video-filter row wrap" role="search">
-        <input type="search" name="q" placeholder="Search ${page.search}…" aria-label="Search titles" maxlength="160" value="${q.get('q')}">
+        <input type="search" name="q" placeholder="${page.search}" aria-label="Search titles" maxlength="160" value="${q.get('q')}">
         ${page.kinds ? html`<select name="kind" aria-label="Type">${page.kinds.map(([value, label]) => option('kind', value, label))}</select>` : ''}
-        <select name="order" aria-label="Sort order">${option('order', '', 'Newest first')}${option('order', 'asc', 'Oldest first')}</select>
+        <select name="order" aria-label="Sort order">${option('order', '', tr('Newest first'))}${option('order', 'asc', tr('Oldest first'))}</select>
         <button class="btn">Search</button>
         ${searching || asc ? html`<button type="reset" class="ghost">Clear</button>` : ''}
       </form>
@@ -379,8 +380,8 @@ async function historyPage(view, q, page) {
     appendDays(box, entries, page.row);
     next = page.cursor(data, params);
     if (next) return;
-    if (box.childElementCount) end.innerHTML = `<span class="faint">${asc ? 'No newer entries.' : 'No older entries.'}</span>`;
-    else end.outerHTML = (searching || range.period !== 'all' || page.banner?.(first) ? empty('No matching entries', html`<a href="${location.pathname}?${q.get('view') ? 'view=list&' : ''}period=all">Show everything</a>`) : page.empty).s;
+    if (box.childElementCount) end.innerHTML = `<span class="faint">${asc ? tr('No newer entries.') : tr('No older entries.')}</span>`;
+    else end.outerHTML = (searching || range.period !== 'all' || page.banner?.(first) ? empty(tr('No matching entries'), html`<a href="${location.pathname}?${q.get('view') ? 'view=list&' : ''}period=all">Show everything</a>`) : page.empty).s;
   }
   add(first);
   while (next && $$('[data-entry]', box).length < wanted) add(await load());
@@ -398,7 +399,7 @@ function onEnd(view, end, pending, load) {
     catch (err) {
       failed = true;
       toast(err.message, true);
-      end.innerHTML = '<button class="btn">Try again</button>';
+      end.innerHTML = html`<button class="btn">Try again</button>`.s;
       $('button', end).onclick = () => refresh();
     }
     busy = false;
@@ -424,7 +425,7 @@ function bindDrop(view, upload) {
   const take = async file => {
     if (!file || drop.hasAttribute('aria-busy')) return;
     drop.setAttribute('aria-busy', 'true');
-    toast(`Uploading ${file.name}…`);
+    toast(tr`Uploading ${file.name}…`);
     try { await upload(file); } catch (err) { toast(err.message, true); }
     drop.removeAttribute('aria-busy');
     input.value = '';

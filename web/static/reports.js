@@ -2,7 +2,7 @@
 
 // Report and badge pages shared by the diary modules.
 
-const reportKinds = { week: 'Weekly report', month: 'Monthly report', year: 'Yearly report' };
+const reportKinds = { week: tr('Weekly report'), month: tr('Monthly report'), year: tr('Yearly report') };
 
 function reportHead(r, date, href, sub) {
   const { period } = r;
@@ -13,14 +13,14 @@ function reportHead(r, date, href, sub) {
     </div>
     <div class="period">
       <div class="seg">
-        ${['week', 'month', 'year'].map((k) => html`<button class="${k === period ? 'on' : ''}" data-rep-period="${k}" data-go="${href(k, '')}">${k[0].toUpperCase() + k.slice(1)}</button>`)}
+        ${['week', 'month', 'year'].map((k) => html`<button class="${k === period ? 'on' : ''}" data-rep-period="${k}" data-go="${href(k, '')}">${tr(k[0].toUpperCase() + k.slice(1))}</button>`)}
       </div>
       <div class="period-nav">
-        <a class="icon-btn" href="${href(period, r.prev)}" title="Previous ${period}">${raw(icons.left)}</a>
+        <a class="icon-btn" href="${href(period, r.prev)}" title="${tr('Previous ' + period)}">${raw(icons.left)}</a>
         <span class="period-label" style="display:inline-flex;align-items:center">${r.label}</span>
-        ${r.next ? html`<a class="icon-btn" href="${href(period, r.next)}" title="Next ${period}">${raw(icons.right)}</a>` : html`<button class="icon-btn" disabled>${raw(icons.right)}</button>`}
+        ${r.next ? html`<a class="icon-btn" href="${href(period, r.next)}" title="${tr('Next ' + period)}">${raw(icons.right)}</a>` : html`<button class="icon-btn" disabled>${raw(icons.right)}</button>`}
       </div>
-      ${date ? html`<a class="btn small" href="${href(period, '')}">Current</a>` : html`<a class="btn small" href="${href(period, r.prev)}">Last ${period}</a>`}
+      ${date ? html`<a class="btn small" href="${href(period, '')}">Current</a>` : html`<a class="btn small" href="${href(period, r.prev)}">${tr('Last ' + period)}</a>`}
     </div>
   </div>`;
 }
@@ -40,7 +40,7 @@ async function openReportCard(r, card) {
   const user = VIEW_USER || ME?.username || 'musicdiary';
   const kindLabel = reportKinds[r.period].toUpperCase();
 
-  const { el } = openModal(`Summary card · ${r.label}`, html`
+  const { el } = openModal(tr`Summary card · ${r.label}`, html`
     <div class="row wrap" style="gap:12px">
       <div class="seg" id="rc-theme">
         <button data-th="dark" class="on">Dark</button>
@@ -202,7 +202,7 @@ async function openReportCard(r, card) {
     ctx.font = '500 15px Inter, system-ui, sans-serif';
     ctx.fillText(trunc(card.facts.filter(Boolean).join('   ·   '), W - 108), 54, 628);
 
-    status.textContent = '1200×675 PNG ready';
+    status.textContent = tr('1200×675 PNG ready');
     dlBtn.disabled = false;
   };
 
@@ -244,7 +244,7 @@ function badgeBuilder(view, q, cfg) {
       try {
         await api('/api/settings', { method: 'PUT', body: cfg.publish });
         await refreshMe();
-        toast('Profile is now public');
+        toast(tr('Profile is now public'));
         render();
       } catch (err) {
         toast(err.message, true);
@@ -274,22 +274,22 @@ function badgeBuilder(view, q, cfg) {
   state.period ||= cfg.period(state);
 
   const accents = [
-    ['', cfg.accent || '#ff6f4e', 'Default'],
-    ['4fd1b2', '#4fd1b2', 'Mint'],
-    ['6b9eff', '#6b9eff', 'Blue'],
-    ['c084fc', '#c084fc', 'Violet'],
-    ['f59e0b', '#f59e0b', 'Amber'],
-    ['ff4f7b', '#ff4f7b', 'Rose'],
+    ['', cfg.accent || '#ff6f4e', tr('Default')],
+    ['4fd1b2', '#4fd1b2', tr('Mint')],
+    ['6b9eff', '#6b9eff', tr('Blue')],
+    ['c084fc', '#c084fc', tr('Violet')],
+    ['f59e0b', '#f59e0b', tr('Amber')],
+    ['ff4f7b', '#ff4f7b', tr('Rose')],
   ];
   const periods = [
-    ['7d', 'Last 7 days'],
-    ['30d', 'Last 30 days'],
-    ['90d', 'Last 90 days'],
-    ['365d', 'Last 365 days'],
-    ['week', 'This week'],
-    ['month', 'This month'],
-    ['year', 'This year'],
-    ['all', 'All time'],
+    ['7d', tr('Last 7 days')],
+    ['30d', tr('Last 30 days')],
+    ['90d', tr('Last 90 days')],
+    ['365d', tr('Last 365 days')],
+    ['week', tr('This week')],
+    ['month', tr('This month')],
+    ['year', tr('This year')],
+    ['all', tr('All time')],
   ];
 
   const base = `/u/${encodeURIComponent(user)}` + cfg.path;
@@ -329,7 +329,7 @@ function badgeBuilder(view, q, cfg) {
     if (state.ext === 'jpg' && state.kind !== 'collage') state.ext = 'png';
     const relURL = buildPath();
     const fullURL = origin + relURL;
-    const alt = `${user}'s ${cfg.name}`;
+    const alt = tr`${user}'s ${cfg.name}`;
     const md = `[![${alt}](${fullURL})](${profileURL})`;
     const bb = `[url=${profileURL}][img]${fullURL}[/img][/url]`;
     const htmlCode = `<a href="${profileURL}"><img src="${fullURL}" alt="${alt}"></a>`;
@@ -408,7 +408,7 @@ function badgeBuilder(view, q, cfg) {
           ${isCollage ? html`
           <label class="field">Grid
             <select id="b-grid">
-              ${[['3x3', `3×3 (9 ${cfg.items})`], ['4x4', `4×4 (16 ${cfg.items})`], ['5x5', `5×5 (25 ${cfg.items})`], ['5x1', '5×1 signature banner'], ['4x2', '4×2 wide banner']].map(([v, l]) => html`<option value="${v}" ${state.grid === v ? raw('selected') : ''}>${l}</option>`)}
+              ${[['3x3', `3×3 (9 ${tr(cfg.items)})`], ['4x4', `4×4 (16 ${tr(cfg.items)})`], ['5x5', `5×5 (25 ${tr(cfg.items)})`], ['5x1', tr('5×1 signature banner')], ['4x2', tr('4×2 wide banner')]].map(([v, l]) => html`<option value="${v}" ${state.grid === v ? raw('selected') : ''}>${l}</option>`)}
             </select>
           </label>
           <label class="check"><input type="checkbox" id="b-titles" ${state.titles ? raw('checked') : ''}> ${cfg.titlesLabel}</label>
@@ -417,7 +417,7 @@ function badgeBuilder(view, q, cfg) {
           ${(!isCollage && !isPill) ? html`
           <label class="field">Width
             <select id="b-width">
-              ${[['360', 'Compact (360px)'], ['440', 'Standard (440px)'], ['540', 'Wide (540px)']].map(([v, l]) => html`<option value="${v}" ${state.width === v ? raw('selected') : ''}>${l}</option>`)}
+              ${[['360', tr('Compact (360px)')], ['440', tr('Standard (440px)')], ['540', tr('Wide (540px)')]].map(([v, l]) => html`<option value="${v}" ${state.width === v ? raw('selected') : ''}>${l}</option>`)}
             </select>
           </label>
           <label class="check"><input type="checkbox" id="b-border" ${state.border ? raw('checked') : ''}> Show border</label>` : ''}
@@ -437,10 +437,10 @@ function badgeBuilder(view, q, cfg) {
             <h3>Embed codes</h3>
             <div class="snippet-list">
               ${[
-                ['Markdown (GitHub README)', md],
-                ['BBCode (forum signatures)', bb],
+                [tr('Markdown (GitHub README)'), md],
+                [tr('BBCode (forum signatures)'), bb],
                 ['HTML', htmlCode],
-                ['Direct image URL', fullURL],
+                [tr('Direct image URL'), fullURL],
               ].map(([lbl, code]) => html`
                 <div class="snippet">
                   <span class="faint small">${lbl}</span>
@@ -495,8 +495,8 @@ function badgeBuilder(view, q, cfg) {
       $('#b-stage', view).classList.toggle('checker', chk.checked);
     });
     $$('[data-copy]', view).forEach((b) => b.addEventListener('click', async () => {
-      if (await copyText(b.dataset.copy)) toast('Copied');
-      else toast('Copy failed — select and copy manually', true);
+      if (await copyText(b.dataset.copy)) toast(tr('Copied'));
+      else toast(tr('Copy failed — select and copy manually'), true);
     }));
     $$('[data-preset]', view).forEach((b) => b.addEventListener('click', () => {
       Object.assign(state, preset(cfg.presets[Number(b.dataset.preset)][2]));

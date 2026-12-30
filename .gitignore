@@ -5,3 +5,7 @@ musicdiary
 /jellyfin/**/bin/
 /jellyfin/**/obj/
 /jellyfin/dist/
+/android/.gradle/
+/android/.kotlin/
+/android/**/build/
+/android/local.properties

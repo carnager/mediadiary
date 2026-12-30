@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -304,6 +305,49 @@ func (c *tmdbClient) find(ctx context.Context, token, kind string, i Item) (tmdb
 	return matches[0], nil
 }
 
+// translated finds the search result known as item in any language. TMDB
+// searches every translation, but its results don't say which one matched.
+func (c *tmdbClient) translated(ctx context.Context, token, kind string, item Item, results []details) (int64, error) {
+	type name struct{ Name, Title string }
+	key := store.Key(item.Title)
+	matches := func(n name) bool { return store.Key(n.Name) == key || store.Key(n.Title) == key }
+	var id int64
+	checked := 0
+	for _, result := range results {
+		if item.Year > 0 && item.Year != result.Year {
+			continue
+		}
+		if checked++; checked > 5 {
+			break
+		}
+		var names struct {
+			Translations struct {
+				Translations []struct{ Data name }
+			}
+			Alternative struct{ Titles, Results []name } `json:"alternative_titles"`
+		}
+		err := c.get(ctx, fmt.Sprintf("/%s/%d?append_to_response=translations,alternative_titles", kind, result.ID), token, &names)
+		if errors.Is(err, errNoMatch) {
+			continue
+		}
+		if err != nil {
+			return 0, err
+		}
+		known := append(names.Alternative.Titles, names.Alternative.Results...)
+		for _, t := range names.Translations.Translations {
+			known = append(known, t.Data)
+		}
+		if !slices.ContainsFunc(known, matches) {
+			continue
+		}
+		if id > 0 {
+			return 0, errNoMatch
+		}
+		id = result.ID
+	}
+	return id, nil
+}
+
 func (c *tmdbClient) resolve(ctx context.Context, token string, m Media) (details, error) {
 	kind, item := "movie", m.Movie
 	if item == nil {
@@ -348,7 +392,13 @@ func (c *tmdbClient) resolve(ctx context.Context, token string, m Media) (detail
 				}
 				id = result.ID
 			}
-			if id > 0 || lookup.lang == "" {
+			if id > 0 {
+				break
+			}
+			if lookup.lang == "" {
+				if id, err = lookup.translated(ctx, token, kind, *item, results); err != nil {
+					return details{}, err
+				}
 				break
 			}
 			lookup.lang = ""

@@ -301,7 +301,8 @@ these lookups even when your browser is closed. Cached guides are excluded
 from library exports.
 
 Movies and series use TMDB IDs first, with external IDs or title and year
-as fallbacks. For episodes, the diary also uses show, season and episode
+as fallbacks. The title can be in any language TMDB knows it by.
+For episodes, the diary also uses show, season and episode
 numbers. An isolated TMDB episode ID needs a matching entry with those
 coordinates in your history, collection or progress. Unresolved entries
 retain their original labels.

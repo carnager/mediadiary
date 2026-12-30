@@ -127,6 +127,61 @@ func TestTMDBSearchAndErrors(t *testing.T) {
 	}
 }
 
+// A player may send a title in a language other than the account's.
+func TestTMDBTranslatedTitle(t *testing.T) {
+	details := 0
+	c := mockTMDB(t, func(r *http.Request) (int, string) {
+		if r.URL.Query().Get("append_to_response") != "" {
+			details++
+		}
+		switch r.URL.Path {
+		case "/3/search/tv":
+			switch r.URL.Query().Get("query") {
+			case "You - Du wirst mich lieben":
+				return 200, `{"results":[{"id":5,"name":"You Two","first_air_date":"2018-01-01"},{"id":6,"name":"Gone"},{"id":7,"name":"You","original_name":"You","first_air_date":"2018-09-09"}]}`
+			case "Zwilling":
+				return 200, `{"results":[{"id":8,"name":"Twin"},{"id":9,"name":"The Twin"}]}`
+			}
+			return 200, `{"results":[{"id":7,"name":"You","original_name":"You","first_air_date":"2018-09-09"}]}`
+		case "/3/search/movie":
+			return 200, `{"results":[{"id":10,"title":"Film","release_date":"2000-01-01"}]}`
+		case "/3/tv/5":
+			return 200, `{"id":5,"name":"You Two","translations":{"translations":[{"data":{"name":"Ihr zwei"}}]}}`
+		case "/3/tv/7":
+			return 200, `{"id":7,"name":"You","first_air_date":"2018-09-09","translations":{"translations":[{"data":{"name":""}},{"data":{"name":"You – Du wirst mich lieben"}}]},"alternative_titles":{"results":[{"title":"Du"}]}}`
+		case "/3/tv/8", "/3/tv/9":
+			return 200, `{"id":` + r.URL.Path[len("/3/tv/"):] + `,"translations":{"translations":[{"data":{"name":"Zwilling"}}]}}`
+		case "/3/movie/10":
+			return 200, `{"id":10,"title":"Film","release_date":"2000-01-01","alternative_titles":{"titles":[{"title":"Der Film"}]}}`
+		}
+		return 404, `{}`
+	})
+	for _, test := range []struct {
+		name, lang string
+		media      Media
+		want       int64
+	}{
+		{"translation", "", Media{Show: &Item{Title: "You - Du wirst mich lieben"}}, 7},
+		{"another language", "fr", Media{Show: &Item{Title: "You - Du wirst mich lieben", Year: 2018}}, 7},
+		{"alternative show title", "", Media{Show: &Item{Title: "Du"}}, 7},
+		{"alternative movie title", "", Media{Movie: &Item{Title: "Der Film", Year: 2000}}, 10},
+		{"wrong year", "", Media{Show: &Item{Title: "Du", Year: 1999}}, 0},
+		{"different title", "", Media{Show: &Item{Title: "Du wirst"}}, 0},
+		{"ambiguous", "", Media{Show: &Item{Title: "Zwilling"}}, 0},
+	} {
+		client := *c
+		client.lang = test.lang
+		d, err := client.resolve(t.Context(), "test", test.media)
+		if d.ID != test.want || (test.want == 0) != (err == errNoMatch) {
+			t.Errorf("%s: got %d, %v", test.name, d.ID, err)
+		}
+	}
+	details = 0
+	if d, err := c.resolve(t.Context(), "test", Media{Show: &Item{Title: "You"}}); err != nil || d.ID != 7 || details != 0 {
+		t.Error("an exact title needs no translations", d, err, details)
+	}
+}
+
 func TestTMDBEpisodeContextIsPrivate(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "history.db"), time.UTC)
 	if err != nil {
